@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b4332" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OvinoGestão" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>OvinoGestão — Gestão de Ovinocultura (Dupla Aptidão)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            pasture: {
+              50: '#f1f7f4',
+              100: '#dcece4',
+              200: '#bad8ca',
+              500: '#2d6a4f',
+              600: '#23553f',
+              700: '#1b4332',
+              800: '#143226',
+              900: '#0d2219',
+            },
+            wool: {
+              50: '#fbf6ec',
+              100: '#f4e8ce',
+              400: '#d49a3a',
+              500: '#b87f24',
+              600: '#946218',
+            },
+            earth: {
+              50: '#f7f6f2',
+              100: '#efede6',
+              200: '#e2dfd5',
+              300: '#cbc6b8',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f7f6f2;
+      color: #1f2933;
+      -webkit-font-smoothing: antialiased;
+    }
+    .nav-item.active {
+      background-color: #1b4332;
+      color: #ffffff;
+    }
+    .nav-item.active svg {
+      color: #f4e8ce;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2dfd5;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(20, 50, 38, 0.04);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbc6b8; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a8a291; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- Mobile Header -->
+  <header class="lg:hidden no-print sticky top-0 z-30 bg-pasture-800 text-white px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-wool-400/20 border border-wool-400/40 flex items-center justify-center text-wool-100">
+        <i data-lucide="sprout" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <p class="font-bold text-sm leading-tight">OvinoGestão</p>
+        <p id="mobile-prop-name" class="text-[11px] text-pasture-200 leading-tight truncate max-w-[180px]">Estância Pampa Verde</p>
+      </div>
+    </div>
+    <button id="mobile-menu-btn" type="button" aria-label="Abrir menu" class="p-2 rounded-lg hover:bg-pasture-700 transition">
+      <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+  </header>
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="no-print fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen w-64 shrink-0 bg-white border-r border-earth-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+    <div class="px-5 py-5 border-b border-earth-200 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-pasture-700 text-wool-100 flex items-center justify-center shadow-sm">
+          <i data-lucide="sprout" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base text-pasture-900 leading-tight">OvinoGestão</h1>
+          <p class="text-[11px] text-slate-500 font-medium truncate">Carne &amp; Lã • Ciclo Completo</p>
+        </div>
+      </div>
+      <button id="close-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-earth-100">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="px-4 py-3 border-b border-earth-100 bg-pasture-50/60">
+      <p id="sidebar-prop-name" class="text-xs font-semibold text-pasture-800 truncate">Estância Pampa Verde</p>
+      <p id="sidebar-prop-meta" class="text-[11px] text-slate-600 truncate">Raça Corriedale • 180 ha</p>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1" id="nav-list">
+      <button data-view="dashboard" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+        <span>Painel Geral</span>
+      </button>
+      <button data-view="rebanho" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+        <span>Rebanho &amp; Lotes</span>
+      </button>
+      <button data-view="reproducao" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
+        <span>Reprodução (Cria)</span>
+      </button>
+      <button data-view="engorda" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="scale" class="w-4 h-4 shrink-0"></i>
+        <span>Recria, Engorda &amp; Abate</span>
+      </button>
+      <button data-view="la" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="scissors" class="w-4 h-4 shrink-0"></i>
+        <span>Esquila &amp; Lã</span>
+      </button>
+      <button data-view="sanidade" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="syringe" class="w-4 h-4 shrink-0"></i>
+        <span>Sanidade &amp; Carência</span>
+      </button>
+      <button data-view="potreiros" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+        <span>Piquetes &amp; Pastagens</span>
+      </button>
+      <button data-view="financeiro" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
+        <span>Financeiro</span>
+      </button>
+      <button data-view="config" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-earth-100 transition">
+        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+        <span>Propriedade &amp; Backup</span>
+      </button>
+    </nav>
+
+    <div class="p-3 border-t border-earth-200">
+      <div class="rounded-xl bg-wool-50 border border-wool-100 p-3">
+        <div class="flex items-center gap-2 text-wool-600 mb-1">
+          <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="text-[11px] font-semibold">Dados de exemplo ativos</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-snug">Tudo é salvo no seu navegador. Edite, exclua ou zere em Propriedade &amp; Backup.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 min-w-0 flex flex-col">
+    <!-- Top Desktop Bar -->
+    <header class="no-print hidden lg:flex items-center justify-between px-8 py-4 bg-white border-b border-earth-200 sticky top-0 z-10">
+      <div>
+        <h2 id="page-title" class="text-xl font-bold text-pasture-900">Painel Geral</h2>
+        <p id="page-subtitle" class="text-xs text-slate-500">Visão integrada de cria, recria, engorda e produção de lã</p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-earth-100 hover:bg-earth-200 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Exportar CSV</span>
+        </button>
+        <button id="btn-quick-add" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Novo Registro</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- View Container -->
+    <div id="view-container" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6"></div>
+  </main>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-earth-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-earth-200 flex items-center justify-between bg-earth-50/70">
+        <h3 id="modal-title" class="text-base font-bold text-pasture-900">Modal</h3>
+        <button id="modal-close" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-earth-200 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ovinogestao_state_v1';
+
+      function getTodayISO() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function addDaysISO(dateStr, days) {
+        const d = new Date(dateStr + 'T12:00:00');
+        d.setDate(d.getDate() + Number(days || 0));
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function daysBetween(d1, d2) {
+        const a = new Date(d1 + 'T12:00:00');
+        const b = new Date(d2 + 'T12:00:00');
+        return Math.round((b - a) / (1000 * 60 * 60 * 24));
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return '—';
+        const parts = String(iso).split('-');
+        if (parts.length !== 3) return iso;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function fmtBRL(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      }
+
+      function fmtNum(value, decimals = 0) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getDefaultState() {
+        const today = getTodayISO();
+        const minus5 = addDaysISO(today, -5);
+        const minus18 = addDaysISO(today, -18);
+        const minus35 = addDaysISO(today, -35);
+        const minus45 = addDaysISO(today, -45);
+        const minus62 = addDaysISO(today, -62);
+        const minus90 = addDaysISO(today, -90);
+        const minus140 = addDaysISO(today, -140);
+        const minus180 = addDaysISO(today, -180);
+
+        return {
+          config: {
+            propriedade: 'Estância Pampa Verde',
+            localizacao: 'Campanha Gaúcha, RS',
+            racaPrincipal: 'Corriedale',
+            areaTotalHa: 180,
+            rendimentoCarcacaPadrao: 47,
+            pesoAlvoAbate: 38,
+            precoKgVivoRef: 11.50,
+            precoKgLaRef: 16.00
+          },
+          potreiros: [
+            {
+              id: 'pot_1', nome: 'Potreiro 01 — Sede', areaHa: 45, pastagem: 'Campo Nativo', dataFormacao: '', status: 'Ocupado', entrada: minus35,
+              obsPastagem: 'Boa cobertura nativa de verão e abrigo de mato.',
+              insumos: [
+                { id: 'ins_1', data: minus90, categoria: 'Corretivo / Calcário', nome: 'Calcário dolomítico', quantidade: '1,2 t/ha', custo: 2150 }
+              ]
+            },
+            {
+              id: 'pot_2', nome: 'Potreiro 02 — Baixada', areaHa: 35, pastagem: 'Azevém + Trevo Branco', dataFormacao: minus62, status: 'Ocupado', entrada: minus18,
+              obsPastagem: 'Área úmida, ótimo rebrote de inverno.',
+              insumos: [
+                { id: 'ins_2', data: minus62, categoria: 'Semente', nome: 'Semente de Azevém anual + Trevo Branco', quantidade: '28 kg/ha', custo: 1680 },
+                { id: 'ins_3', data: minus62, categoria: 'Adubo / Fertilizante', nome: 'Superfosfato triplo (base)', quantidade: '150 kg/ha', custo: 1850 }
+              ]
+            },
+            {
+              id: 'pot_3', nome: 'Potreiro 03 — Lombada', areaHa: 30, pastagem: 'Campo Nativo Melhorado', dataFormacao: minus90, status: 'Ocupado', entrada: minus45,
+              obsPastagem: 'Sobressemeadura direta em campo nativo.',
+              insumos: [
+                { id: 'ins_4', data: minus90, categoria: 'Semente', nome: 'Cornichão + Trevo Branco', quantidade: '8 kg/ha', custo: 920 }
+              ]
+            },
+            {
+              id: 'pot_4', nome: 'Potreiro 04 — Galpão', areaHa: 28, pastagem: 'Aveia Preta + Azevém', dataFormacao: minus62, status: 'Ocupado', entrada: minus18,
+              obsPastagem: 'Destinado à terminação rápida dos cordeiros.',
+              insumos: [
+                { id: 'ins_5', data: minus62, categoria: 'Semente', nome: 'Aveia preta + Azevém', quantidade: '65 kg/ha', custo: 1320 },
+                { id: 'ins_6', data: minus35, categoria: 'Adubo / Fertilizante', nome: 'Ureia (cobertura)', quantidade: '80 kg/ha', custo: 1120 }
+              ]
+            },
+            {
+              id: 'pot_5', nome: 'Potreiro 05 — Lagoa', areaHa: 42, pastagem: 'Campo Nativo', dataFormacao: '', status: 'Descanso', entrada: '',
+              obsPastagem: 'Em descanso para diferimento e redução de larvas.',
+              insumos: []
+            }
+          ],
+          lotes: [
+            { id: 'lot_1', nome: 'Matrizes em Cria A', ciclo: 'Cria', categoria: 'Matrizes', quantidade: 145, pesoMedio: 52.0, potId: 'pot_1', status: 'Ativo', obs: 'Ovelhas de 2 a 6 dentes, estação outono.' },
+            { id: 'lot_2', nome: 'Carneiros Reprodutores', ciclo: 'Cria', categoria: 'Reprodutores', quantidade: 6, pesoMedio: 84.5, potId: 'pot_1', status: 'Ativo', obs: 'Selecionados para dupla aptidão (velo denso e carcaça).' },
+            { id: 'lot_3', nome: 'Cordeiros Lactação / Desmame', ciclo: 'Cria', categoria: 'Cordeiros', quantidade: 128, pesoMedio: 21.4, potId: 'pot_3', status: 'Ativo', obs: 'Nascidos na safra atual.' },
+            { id: 'lot_4', nome: 'Borregas de Reposição', ciclo: 'Recria', categoria: 'Borregas', quantidade: 58, pesoMedio: 32.8, potId: 'pot_2', status: 'Ativo', obs: 'Fêmeas reservadas para renovação do plantel.' },
+            { id: 'lot_5', nome: 'Machos em Engorda (Lote 1)', ciclo: 'Engorda', categoria: 'Terminação', quantidade: 72, pesoMedio: 36.2, potId: 'pot_4', status: 'Ativo', obs: 'Próximos do ponto de abate (alvo 38 kg).' }
+          ],
+          animais: [
+            { id: 'ani_1', brinco: 'CR-101', nome: 'Estrela', categoria: 'Matriz', ciclo: 'Cria', sexo: 'Fêmea', nascimento: '2022-08-14', peso: 54.0, ecc: 3.5, laClasse: 'Fina (25–27 µm)', status: 'Ativo' },
+            { id: 'ani_2', brinco: 'CR-104', nome: 'Pampa', categoria: 'Matriz', ciclo: 'Cria', sexo: 'Fêmea', nascimento: '2021-09-02', peso: 56.2, ecc: 3.0, laClasse: 'Média (28–30 µm)', status: 'Gestante' },
+            { id: 'ani_3', brinco: 'CR-118', nome: '', categoria: 'Matriz', ciclo: 'Cria', sexo: 'Fêmea', nascimento: '2023-08-22', peso: 49.5, ecc: 3.5, laClasse: 'Fina (25–27 µm)', status: 'Ativo' },
+            { id: 'ani_4', brinco: 'RP-01', nome: 'Guapo', categoria: 'Reprodutor', ciclo: 'Cria', sexo: 'Macho', nascimento: '2021-07-10', peso: 88.0, ecc: 4.0, laClasse: 'Fina (25–27 µm)', status: 'Ativo' },
+            { id: 'ani_5', brinco: 'RP-02', nome: 'Minuano', categoria: 'Reprodutor', ciclo: 'Cria', sexo: 'Macho', nascimento: '2022-07-28', peso: 81.0, ecc: 3.5, laClasse: 'Média (28–30 µm)', status: 'Ativo' },
+            { id: 'ani_6', brinco: 'BR-205', nome: '', categoria: 'Borrega', ciclo: 'Recria', sexo: 'Fêmea', nascimento: '2025-08-19', peso: 34.1, ecc: 3.0, laClasse: 'Fina (25–27 µm)', status: 'Ativo' },
+            { id: 'ani_7', brinco: 'EN-302', nome: '', categoria: 'Capão / Macho', ciclo: 'Engorda', sexo: 'Macho', nascimento: '2025-08-11', peso: 37.8, ecc: 4.0, laClasse: 'Média (28–30 µm)', status: 'Carência' }
+          ],
+          reproducao: [
+            {
+              id: 'rep_1',
+              estacao: 'Safra Atual — Outono/Primavera',
+              metodo: 'Monta Natural',
+              matrizesExpostas: 150,
+              carneiros: 'RP-01, RP-02, RP-03, RP-04',
+              inicio: minus180,
+              fim: minus140,
+              prenhas: 136,
+              partos: 131,
+              nascidosVivos: 139,
+              nascidosMortos: 4,
+              desmamados: 128,
+              obs: 'Boa condição corporal na cobertura; 8 partos gemelares.'
+            }
+          ],
+          pesagens: [
+            { id: 'pes_1', loteId: 'lot_5', data: minus62, pesoMedio: 27.5, obs: 'Entrada na pastagem de inverno' },
+            { id: 'pes_2', loteId: 'lot_5', data: minus35, pesoMedio: 32.1, obs: 'Avaliação intermediária' },
+            { id: 'pes_3', loteId: 'lot_5', data: minus5, pesoMedio: 36.2, obs: 'Pré-embarque estimado em ~15 dias' },
+            { id: 'pes_4', loteId: 'lot_4', data: minus62, pesoMedio: 26.8, obs: 'Pós-desmame' },
+            { id: 'pes_5', loteId: 'lot_4', data: minus5, pesoMedio: 32.8, obs: 'Desenvolvimento dentro da meta' },
+            { id: 'pes_6', loteId: 'lot_3', data: minus18, pesoMedio: 21.4, obs: 'Pesagem de lote de cordeiros' }
+          ],
+          esquilas: [
+            {
+              id: 'esq_1',
+              data: minus45,
+              loteNome: 'Matrizes em Cria A',
+              cabecas: 145,
+              pesoTotalKg: 594.5,
+              tipoLa: 'Velo limpo (Fina/Média)',
+              finuraMicrons: 27.5,
+              precoKg: 16.50,
+              status: 'Vendido',
+              obs: 'Esquila pré-parto (Tally-Hi). Lote bem uniforme.'
+            },
+            {
+              id: 'esq_2',
+              data: minus45,
+              loteNome: 'Carneiros Reprodutores',
+              cabecas: 6,
+              pesoTotalKg: 39.6,
+              tipoLa: 'Velo limpo (Fina/Média)',
+              finuraMicrons: 28.0,
+              precoKg: 16.50,
+              status: 'Vendido',
+              obs: 'Excelente densidade de velo.'
+            },
+            {
+              id: 'esq_3',
+              data: minus18,
+              loteNome: 'Borregas de Reposição',
+              cabecas: 58,
+              pesoTotalKg: 214.6,
+              tipoLa: 'Velo de Borrega (Fina)',
+              finuraMicrons: 25.8,
+              precoKg: 18.00,
+              status: 'Estocado',
+              obs: 'Aguardando cotação da barraca de lã.'
+            }
+          ],
+          sanidade: [
+            {
+              id: 'san_1',
+              data: minus5,
+              loteId: 'lot_5',
+              alvo: 'Machos em Engorda (Lote 1)',
+              tipo: 'Vermifugação',
+              produto: 'Closantel 10%',
+              dose: '1 mL / 10 kg',
+              carenciaDias: 28,
+              famachaMedio: '2',
+              opg: 420,
+              obs: 'Aplicado apenas nos animais com Famacha ≥ 2.'
+            },
+            {
+              id: 'san_2',
+              data: minus35,
+              loteId: 'lot_1',
+              alvo: 'Matrizes em Cria A',
+              tipo: 'Vacinação',
+              produto: 'Clostridiose Polivalente',
+              dose: '2 mL / cab',
+              carenciaDias: 21,
+              famachaMedio: '',
+              opg: '',
+              obs: 'Reforço anual pré-parto.'
+            },
+            {
+              id: 'san_3',
+              data: minus18,
+              loteId: 'lot_3',
+              alvo: 'Cordeiros Lactação / Desmame',
+              tipo: 'Controle Famacha',
+              produto: 'Avaliação ocular',
+              dose: '—',
+              carenciaDias: 0,
+              famachaMedio: '1–2',
+              opg: 250,
+              obs: 'Lote saudável, boa coloração de mucosa.'
+            }
+          ],
+          financeiro: [
+            { id: 'fin_1', data: minus90, tipo: 'Receita', categoria: 'Abate / Animais', descricao: 'Venda de 40 cordeiros terminados (38,5 kg médios)', valor: 17710.00 },
+            { id: 'fin_2', data: minus45, tipo: 'Receita', categoria: 'Lã / Esquila', descricao: 'Venda de 634,1 kg de velo (Matrizes + Carneiros)', valor: 10462.65 },
+            { id: 'fin_3', data: minus62, tipo: 'Despesa', categoria: 'Pastagem / Sementes', descricao: 'Sementes de Azevém, Aveia e adubação', valor: 4850.00 },
+            { id: 'fin_4', data: minus35, tipo: 'Despesa', categoria: 'Sanidade', descricao: 'Vacinas clostridiose, vermífugos e exames OPG', valor: 1620.00 },
+            { id: 'fin_5', data: minus18, tipo: 'Despesa', categoria: 'Nutrição / Sal', descricao: 'Sal mineral proteinado e ração suplementar', valor: 2340.00 },
+            { id: 'fin_6', data: minus5, tipo: 'Despesa', categoria: 'Mão de Obra / Esquila', descricao: 'Equipe de esquila e manejo sanitário', valor: 2100.00 }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.config && Array.isArray(parsed.lotes)) {
+              if (Array.isArray(parsed.potreiros)) {
+                parsed.potreiros = parsed.potreiros.map((p) => ({
+                  ...p,
+                  dataFormacao: p.dataFormacao || '',
+                  obsPastagem: p.obsPastagem || '',
+                  insumos: Array.isArray(p.insumos) ? p.insumos : []
+                }));
+              }
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.warn('localStorage unavailable:', err);
+        }
+        return getDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not persist state:', err);
+        }
+      }
+
+      let state = loadState();
+      let currentView = 'dashboard';
+      let rebanhoSubTab = 'lotes';
+      let rebanhoSearch = '';
+      let rebanhoCicloFilter = 'Todos';
+      let finTipoFilter = 'Todos';
+      let activeCharts = [];
+
+      function destroyCharts() {
+        activeCharts.forEach((c) => {
+          try { c.destroy(); } catch (e) {}
+        });
+        activeCharts = [];
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const palette = type === 'error'
+          ? 'bg-red-700 text-white'
+          : type === 'warning'
+            ? 'bg-wool-600 text-white'
+            : 'bg-pasture-800 text-white';
+        el.className = `${palette} pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-200`;
+        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : type === 'warning' ? 'alert-triangle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${esc(msg)}</span>`;
+        container.appendChild(el);
+        lucide.createIcons({ nodes: [el] });
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      function openModal(title, htmlContent, onBind) {
+        document.getElementById('modal-title').textContent = title;
+        const body = document.getElementById('modal-body');
+        body.innerHTML = htmlContent;
+        document.getElementById('modal-backdrop').classList.remove('hidden');
+        lucide.createIcons({ nodes: [body] });
+        if (typeof onBind === 'function') onBind(body);
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+        document.getElementById('modal-body').innerHTML = '';
+      }
+
+      function confirmAction(title, message, confirmLabel, onConfirm) {
+        openModal(title, `
+          <p class="text-sm text-slate-600 mb-5">${esc(message)}</p>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="cf-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700 hover:bg-earth-200">Cancelar</button>
+            <button type="button" id="cf-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700">${esc(confirmLabel)}</button>
+          </div>
+        `, (body) => {
+          body.querySelector('#cf-cancel').addEventListener('click', closeModal);
+          body.querySelector('#cf-ok').addEventListener('click', () => {
+            closeModal();
+            onConfirm();
+          });
+        });
+      }
+
+      // Compute KPIs & derived alerts
+      function computeMetrics() {
+        const totalCabecas = state.lotes.reduce((s, l) => s + Number(l.quantidade || 0), 0);
+        const byCiclo = { Cria: 0, Recria: 0, Engorda: 0 };
+        state.lotes.forEach((l) => {
+          if (byCiclo[l.ciclo] !== undefined) byCiclo[l.ciclo] += Number(l.quantidade || 0);
+          else byCiclo[l.ciclo] = Number(l.quantidade || 0);
+        });
+
+        const totalLaKg = state.esquilas.reduce((s, e) => s + Number(e.pesoTotalKg || 0), 0);
+        const totalLaCab = state.esquilas.reduce((s, e) => s + Number(e.cabecas || 0), 0);
+        const mediaLaCab = totalLaCab > 0 ? totalLaKg / totalLaCab : 0;
+        const valorLaTotal = state.esquilas.reduce((s, e) => s + (Number(e.pesoTotalKg || 0) * Number(e.precoKg || 0)), 0);
+
+        const lotesEngorda = state.lotes.filter((l) => l.ciclo === 'Engorda');
+        const engCab = lotesEngorda.reduce((s, l) => s + Number(l.quantidade || 0), 0);
+        const pesoMedioEngorda = engCab > 0
+          ? lotesEngorda.reduce((s, l) => s + (Number(l.pesoMedio || 0) * Number(l.quantidade || 0)), 0) / engCab
+          : 0;
+
+        // Calculate GMD per lote
+        const gmdMap = {};
+        state.lotes.forEach((l) => {
+          const hist = state.pesagens
+            .filter((p) => p.loteId === l.id)
+            .sort((a, b) => a.data.localeCompare(b.data));
+          if (hist.length >= 2) {
+            const first = hist[0];
+            const last = hist[hist.length - 1];
+            const days = daysBetween(first.data, last.data);
+            if (days > 0) {
+              gmdMap[l.id] = Math.round(((last.pesoMedio - first.pesoMedio) / days) * 1000);
+            }
+          }
+        });
+
+        const recCarne = state.financeiro
+          .filter((f) => f.tipo === 'Receita' && f.categoria === 'Abate / Animais')
+          .reduce((s, f) => s + Number(f.valor || 0), 0);
+        const recLa = state.financeiro
+          .filter((f) => f.tipo === 'Receita' && f.categoria === 'Lã / Esquila')
+          .reduce((s, f) => s + Number(f.valor || 0), 0);
+        const recOutras = state.financeiro
+          .filter((f) => f.tipo === 'Receita' && f.categoria !== 'Abate / Animais' && f.categoria !== 'Lã / Esquila')
+          .reduce((s, f) => s + Number(f.valor || 0), 0);
+        const totalReceitas = recCarne + recLa + recOutras;
+        const totalDespesas = state.financeiro
+          .filter((f) => f.tipo === 'Despesa')
+          .reduce((s, f) => s + Number(f.valor || 0), 0);
+        const saldo = totalReceitas - totalDespesas;
+
+        const today = getTodayISO();
+        const carenciasAtivas = state.sanidade
+          .map((s) => {
+            const liberaEm = s.carenciaDias > 0 ? addDaysISO(s.data, s.carenciaDias) : null;
+            const diasRestantes = liberaEm ? daysBetween(today, liberaEm) : 0;
+            return { ...s, liberaEm, diasRestantes };
+          })
+          .filter((s) => s.carenciaDias > 0 && s.diasRestantes > 0)
+          .sort((a, b) => a.diasRestantes - b.diasRestantes);
+
+        return {
+          totalCabecas,
+          byCiclo,
+          totalLaKg,
+          totalLaCab,
+          mediaLaCab,
+          valorLaTotal,
+          pesoMedioEngorda,
+          engCab,
+          gmdMap,
+          recCarne,
+          recLa,
+          recOutras,
+          totalReceitas,
+          totalDespesas,
+          saldo,
+          carenciasAtivas
+        };
+      }
+
+      function updateHeaderMeta() {
+        const name = state.config.propriedade || 'Propriedade Ovina';
+        const meta = `Raça ${state.config.racaPrincipal || 'Mista'} • ${fmtNum(state.config.areaTotalHa)} ha`;
+        const elMobile = document.getElementById('mobile-prop-name');
+        const elSideName = document.getElementById('sidebar-prop-name');
+        const elSideMeta = document.getElementById('sidebar-prop-meta');
+        if (elMobile) elMobile.textContent = name;
+        if (elSideName) elSideName.textContent = name;
+        if (elSideMeta) elSideMeta.textContent = meta;
+      }
+
+      const VIEW_HEADERS = {
+        dashboard: ['Painel Geral', 'Visão integrada de cria, recria, engorda e produção de lã'],
+        rebanho: ['Rebanho & Lotes', 'Controle híbrido: lotes por ciclo e fichas individuais por brinco'],
+        reproducao: ['Reprodução (Ciclo de Cria)', 'Estações de monta, prenhez, partos e taxas de desmame'],
+        engorda: ['Recria, Engorda & Abate', 'Evolução de peso, GMD e projeção de carcaça'],
+        la: ['Esquila & Produção de Lã', 'Controle de safra, rendimento por cabeça, finura e estoque'],
+        sanidade: ['Sanidade & Carência', 'Vacinações, vermifugações, Famacha/OPG e liberação para abate'],
+        potreiros: ['Piquetes, Pastagens & Lotação', 'Cadastro de áreas, tipo de pastagem, insumos da formação e lotação (cab/ha)'],
+        financeiro: ['Financeiro', 'Receitas de carne vs. lã, despesas por categoria e saldo'],
+        config: ['Propriedade & Backup', 'Configurações do rebanho, parâmetros de abate e dados']
+      };
+
+      function setView(view) {
+        currentView = view;
+        document.querySelectorAll('#nav-list .nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.view === view);
+        });
+        const [title, sub] = VIEW_HEADERS[view] || ['OvinoGestão', ''];
+        document.getElementById('page-title').textContent = title;
+        document.getElementById('page-subtitle').textContent = sub;
+        closeMobileSidebar();
+        render();
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-overlay').classList.add('hidden');
+      }
+
+      function openMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebar-overlay').classList.remove('hidden');
+      }
+
+      function render() {
+        destroyCharts();
+        updateHeaderMeta();
+        const container = document.getElementById('view-container');
+        switch (currentView) {
+          case 'dashboard': renderDashboard(container); break;
+          case 'rebanho': renderRebanho(container); break;
+          case 'reproducao': renderReproducao(container); break;
+          case 'engorda': renderEngorda(container); break;
+          case 'la': renderLa(container); break;
+          case 'sanidade': renderSanidade(container); break;
+          case 'potreiros': renderPotreiros(container); break;
+          case 'financeiro': renderFinanceiro(container); break;
+          case 'config': renderConfig(container); break;
+          default: renderDashboard(container);
+        }
+        lucide.createIcons({ nodes: [container] });
+      }
+
+      // ================== 1. DASHBOARD ==================
+      function renderDashboard(el) {
+        const m = computeMetrics();
+        const shareLa = (m.recCarne + m.recLa) > 0 ? ((m.recLa / (m.recCarne + m.recLa)) * 100) : 0;
+        const shareCarne = (m.recCarne + m.recLa) > 0 ? ((m.recCarne / (m.recCarne + m.recLa)) * 100) : 0;
+        const gmdEng = state.lotes.filter((l) => l.ciclo === 'Engorda' && m.gmdMap[l.id] !== undefined);
+        const gmdAvg = gmdEng.length > 0 ? Math.round(gmdEng.reduce((s, l) => s + m.gmdMap[l.id], 0) / gmdEng.length) : 0;
+        const prontosAbate = state.lotes.filter((l) => l.ciclo === 'Engorda' && Number(l.pesoMedio) >= Number(state.config.pesoAlvoAbate));
+        const laEstocada = state.esquilas.filter((e) => e.status === 'Estocado').reduce((s, e) => s + Number(e.pesoTotalKg || 0), 0);
+
+        el.innerHTML = `
+          <!-- Quick mobile actions -->
+          <div class="flex lg:hidden items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-pasture-900">Painel Geral</h2>
+              <p class="text-[11px] text-slate-500">Raça ${esc(state.config.racaPrincipal)} • Dupla Aptidão</p>
+            </div>
+            <button id="mob-quick-add" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo
+            </button>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="card p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rebanho Total</p>
+                  <p class="text-2xl font-bold text-pasture-900 mt-1">${fmtNum(m.totalCabecas)} <span class="text-sm font-medium text-slate-500">cab</span></p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-pasture-50 text-pasture-700 flex items-center justify-center">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-1.5 mt-3">
+                <span class="badge bg-pasture-50 text-pasture-700">Cria: ${fmtNum(m.byCiclo.Cria)}</span>
+                <span class="badge bg-sky-50 text-sky-700">Recria: ${fmtNum(m.byCiclo.Recria)}</span>
+                <span class="badge bg-amber-50 text-amber-800">Engorda: ${fmtNum(m.byCiclo.Engorda)}</span>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Engorda / Abate</p>
+                  <p class="text-2xl font-bold text-pasture-900 mt-1">${fmtNum(m.pesoMedioEngorda, 1)} <span class="text-sm font-medium text-slate-500">kg</span></p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="scale" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-600 mt-3 pt-2 border-t border-earth-100">
+                <span>Alvo: <strong>${fmtNum(state.config.pesoAlvoAbate, 0)} kg</strong></span>
+                <span class="text-pasture-700 font-semibold">${gmdAvg > 0 ? `+${gmdAvg} g/dia` : 'Sem GMD'}</span>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Produção de Lã</p>
+                  <p class="text-2xl font-bold text-pasture-900 mt-1">${fmtNum(m.totalLaKg, 1)} <span class="text-sm font-medium text-slate-500">kg</span></p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-wool-50 text-wool-600 flex items-center justify-center">
+                  <i data-lucide="scissors" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-600 mt-3 pt-2 border-t border-earth-100">
+                <span>Média: <strong>${fmtNum(m.mediaLaCab, 2)} kg/cab</strong></span>
+                <span class="text-wool-600 font-semibold">${laEstocada > 0 ? `${fmtNum(laEstocada, 1)} kg estoc.` : '100% vendida'}</span>
+              </div>
+            </div>
+
+            <div class="card p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Saldo Financeiro</p>
+                  <p class="text-2xl font-bold ${m.saldo >= 0 ? 'text-pasture-700' : 'text-red-600'} mt-1">${fmtBRL(m.saldo)}</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl ${m.saldo >= 0 ? 'bg-pasture-50 text-pasture-700' : 'bg-red-50 text-red-600'} flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-600 mt-3 pt-2 border-t border-earth-100">
+                <span>Carne: <strong>${fmtNum(shareCarne, 0)}%</strong></span>
+                <span>Lã: <strong>${fmtNum(shareLa, 0)}%</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-pasture-900">Distribuição do Rebanho por Lote</h3>
+                  <p class="text-xs text-slate-500">Cabeças ativas em cria, recria e engorda</p>
+                </div>
+                <button data-goto="rebanho" class="text-xs font-semibold text-pasture-700 hover:underline">Ver lotes</button>
+              </div>
+              <div class="relative h-64">
+                <canvas id="chart-rebanho"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-pasture-900">Receitas (Carne vs. Lã) e Despesas</h3>
+                  <p class="text-xs text-slate-500">Balanço da dupla aptidão em R$</p>
+                </div>
+                <button data-goto="financeiro" class="text-xs font-semibold text-pasture-700 hover:underline">Ver financeiro</button>
+              </div>
+              <div class="relative h-64">
+                <canvas id="chart-financeiro"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Alerts & Action Center -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card p-5 lg:col-span-2">
+              <h3 class="text-sm font-bold text-pasture-900 mb-3 flex items-center gap-2">
+                <i data-lucide="bell-ring" class="w-4 h-4 text-wool-600"></i>
+                Alertas e Pendências de Manejo
+              </h3>
+              <div class="space-y-2.5">
+                ${m.carenciasAtivas.map((c) => `
+                  <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <div class="flex items-start gap-2.5">
+                      <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 mt-0.5 shrink-0"></i>
+                      <div>
+                        <p class="text-xs font-bold text-amber-900">Carência ativa: ${esc(c.alvo)}</p>
+                        <p class="text-xs text-amber-800">${esc(c.produto)} (${esc(c.tipo)}) • Liberado para abate em <strong>${fmtDate(c.liberaEm)}</strong></p>
+                      </div>
+                    </div>
+                    <span class="badge bg-amber-200/70 text-amber-900">${c.diasRestantes} dias</span>
+                  </div>
+                `).join('')}
+
+                ${laEstocada > 0 ? `
+                  <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-wool-50 border border-wool-200">
+                    <div class="flex items-start gap-2.5">
+                      <i data-lucide="package" class="w-4 h-4 text-wool-600 mt-0.5 shrink-0"></i>
+                      <div>
+                        <p class="text-xs font-bold text-pasture-900">Lã em estoque aguardando venda</p>
+                        <p class="text-xs text-slate-600">${fmtNum(laEstocada, 1)} kg de lã classificada prontos para comercialização.</p>
+                      </div>
+                    </div>
+                    <button data-goto="la" class="badge bg-wool-100 text-wool-600 hover:bg-wool-400 hover:text-white transition">Abrir</button>
+                  </div>
+                ` : ''}
+
+                ${prontosAbate.map((l) => `
+                  <div class="flex items-start justify-between gap-3 p-3 rounded-xl bg-pasture-50 border border-pasture-200">
+                    <div class="flex items-start gap-2.5">
+                      <i data-lucide="check-circle-2" class="w-4 h-4 text-pasture-700 mt-0.5 shrink-0"></i>
+                      <div>
+                        <p class="text-xs font-bold text-pasture-900">Lote atingiu peso de abate: ${esc(l.nome)}</p>
+                        <p class="text-xs text-slate-600">${fmtNum(l.quantidade)} cab • Média ${fmtNum(l.pesoMedio, 1)} kg (alvo ${fmtNum(state.config.pesoAlvoAbate)} kg).</p>
+                      </div>
+                    </div>
+                    <button data-goto="engorda" class="badge bg-pasture-100 text-pasture-700">Ver</button>
+                  </div>
+                `).join('')}
+
+                ${m.carenciasAtivas.length === 0 && laEstocada === 0 && prontosAbate.length === 0 ? `
+                  <p class="text-xs text-slate-500 py-4 text-center">Nenhum alerta crítico no momento. Tudo em dia!</p>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h3 class="text-sm font-bold text-pasture-900 mb-3 flex items-center gap-2">
+                <i data-lucide="zap" class="w-4 h-4 text-pasture-700"></i>
+                Atalhos de Campo
+              </h3>
+              <div class="grid grid-cols-1 gap-2">
+                <button data-modal="lote" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-earth-50 hover:bg-pasture-50 border border-earth-200 text-xs font-semibold text-slate-700 hover:text-pasture-800 transition">
+                  <span>+ Cadastrar Lote</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button data-modal="pesagem" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-earth-50 hover:bg-pasture-50 border border-earth-200 text-xs font-semibold text-slate-700 hover:text-pasture-800 transition">
+                  <span>+ Registrar Pesagem</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button data-modal="esquila" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-earth-50 hover:bg-wool-50 border border-earth-200 text-xs font-semibold text-slate-700 hover:text-wool-600 transition">
+                  <span>+ Lançar Esquila / Lã</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button data-modal="sanidade" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-earth-50 hover:bg-amber-50 border border-earth-200 text-xs font-semibold text-slate-700 hover:text-amber-800 transition">
+                  <span>+ Manejo Sanitário</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button data-modal="financeiro" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-earth-50 hover:bg-pasture-50 border border-earth-200 text-xs font-semibold text-slate-700 hover:text-pasture-800 transition">
+                  <span>+ Receita / Despesa</span><i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const mobQuick = el.querySelector('#mob-quick-add');
+        if (mobQuick) mobQuick.addEventListener('click', openQuickAddMenu);
+
+        el.querySelectorAll('[data-goto]').forEach((btn) => {
+          btn.addEventListener('click', () => setView(btn.dataset.goto));
+        });
+        el.querySelectorAll('[data-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => triggerActionModal(btn.dataset.modal));
+        });
+
+        // Charts
+        if (typeof Chart !== 'undefined') {
+          const ctx1 = el.querySelector('#chart-rebanho');
+          if (ctx1) {
+            const labels = state.lotes.map((l) => l.nome.length > 20 ? l.nome.slice(0, 18) + '…' : l.nome);
+            const data = state.lotes.map((l) => Number(l.quantidade || 0));
+            const colors = state.lotes.map((l) => l.ciclo === 'Cria' ? '#1b4332' : l.ciclo === 'Recria' ? '#0284c7' : '#d49a3a');
+            activeCharts.push(new Chart(ctx1, {
+              type: 'bar',
+              data: {
+                labels,
+                datasets: [{
+                  label: 'Cabeças',
+                  data,
+                  backgroundColor: colors,
+                  borderRadius: 8,
+                  maxBarThickness: 42
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  y: { beginAtZero: true, grid: { color: '#efede6' } },
+                  x: { grid: { display: false } }
+                }
+              }
+            }));
+          }
+
+          const ctx2 = el.querySelector('#chart-financeiro');
+          if (ctx2) {
+            activeCharts.push(new Chart(ctx2, {
+              type: 'bar',
+              data: {
+                labels: ['Carne (Abate)', 'Lã (Esquila)', 'Outras Receitas', 'Despesas'],
+                datasets: [{
+                  label: 'Valor (R$)',
+                  data: [m.recCarne, m.recLa, m.recOutras, m.totalDespesas],
+                  backgroundColor: ['#1b4332', '#d49a3a', '#40916c', '#b91c1c'],
+                  borderRadius: 8,
+                  maxBarThickness: 48
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      label: (ctx) => fmtBRL(ctx.parsed.y)
+                    }
+                  }
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    grid: { color: '#efede6' },
+                    ticks: { callback: (v) => 'R$ ' + fmtNum(v) }
+                  },
+                  x: { grid: { display: false } }
+                }
+              }
+            }));
+          }
+        }
+      }
+
+      // ================== 2. REBANHO & LOTES ==================
+      function renderRebanho(el) {
+        const filteredLotes = state.lotes.filter((l) => {
+          const matchCiclo = rebanhoCicloFilter === 'Todos' || l.ciclo === rebanhoCicloFilter;
+          const matchText = !rebanhoSearch || l.nome.toLowerCase().includes(rebanhoSearch.toLowerCase()) || l.categoria.toLowerCase().includes(rebanhoSearch.toLowerCase());
+          return matchCiclo && matchText;
+        });
+
+        const filteredAnimais = state.animais.filter((a) => {
+          const matchCiclo = rebanhoCicloFilter === 'Todos' || a.ciclo === rebanhoCicloFilter;
+          const q = rebanhoSearch.toLowerCase();
+          const matchText = !q || a.brinco.toLowerCase().includes(q) || (a.nome || '').toLowerCase().includes(q) || a.categoria.toLowerCase().includes(q);
+          return matchCiclo && matchText;
+        });
+
+        const potName = (id) => {
+          const p = state.potreiros.find((x) => x.id === id);
+          return p ? p.nome : 'Sem potreiro';
+        };
+
+        const cicloBadge = (c) => {
+          if (c === 'Cria') return 'bg-pasture-50 text-pasture-700';
+          if (c === 'Recria') return 'bg-sky-50 text-sky-700';
+          return 'bg-amber-50 text-amber-800';
+        };
+
+        el.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="inline-flex bg-earth-200/70 p-1 rounded-xl self-start">
+              <button id="tab-lotes" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition ${rebanhoSubTab === 'lotes' ? 'bg-white text-pasture-900 shadow-sm' : 'text-slate-600'}">Lotes (${state.lotes.length})</button>
+              <button id="tab-indiv" class="px-4 py-1.5 rounded-lg text-xs font-semibold transition ${rebanhoSubTab === 'indiv' ? 'bg-white text-pasture-900 shadow-sm' : 'text-slate-600'}">Brincos Individuais (${state.animais.length})</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="add-lote-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Lote
+              </button>
+              <button id="add-animal-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-pasture-800 bg-pasture-100 hover:bg-pasture-200 transition">
+                <i data-lucide="tag" class="w-3.5 h-3.5"></i> Novo Brinco
+              </button>
+            </div>
+          </div>
+
+          <div class="card p-4 flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="reb-search" type="text" value="${esc(rebanhoSearch)}" placeholder="Buscar por lote, brinco, nome ou categoria..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-earth-200 focus:outline-none focus:ring-2 focus:ring-pasture-500/30" />
+            </div>
+            <select id="reb-ciclo" class="px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white focus:outline-none focus:ring-2 focus:ring-pasture-500/30">
+              <option value="Todos" ${rebanhoCicloFilter === 'Todos' ? 'selected' : ''}>Todos os ciclos</option>
+              <option value="Cria" ${rebanhoCicloFilter === 'Cria' ? 'selected' : ''}>Cria</option>
+              <option value="Recria" ${rebanhoCicloFilter === 'Recria' ? 'selected' : ''}>Recria</option>
+              <option value="Engorda" ${rebanhoCicloFilter === 'Engorda' ? 'selected' : ''}>Engorda</option>
+            </select>
+          </div>
+
+          ${rebanhoSubTab === 'lotes' ? `
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="px-4 py-3">Lote</th>
+                      <th class="px-4 py-3">Ciclo</th>
+                      <th class="px-4 py-3">Categoria</th>
+                      <th class="px-4 py-3 text-right">Cabeças</th>
+                      <th class="px-4 py-3 text-right">Peso Médio</th>
+                      <th class="px-4 py-3">Potreiro Atual</th>
+                      <th class="px-4 py-3 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-earth-100 text-xs">
+                    ${filteredLotes.length === 0 ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Nenhum lote encontrado.</td></tr>` : ''}
+                    ${filteredLotes.map((l) => `
+                      <tr class="hover:bg-earth-50/60 transition">
+                        <td class="px-4 py-3">
+                          <p class="font-bold text-pasture-900">${esc(l.nome)}</p>
+                          ${l.obs ? `<p class="text-[11px] text-slate-500 truncate max-w-[260px]">${esc(l.obs)}</p>` : ''}
+                        </td>
+                        <td class="px-4 py-3"><span class="badge ${cicloBadge(l.ciclo)}">${esc(l.ciclo)}</span></td>
+                        <td class="px-4 py-3 text-slate-700">${esc(l.categoria)}</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-800">${fmtNum(l.quantidade)}</td>
+                        <td class="px-4 py-3 text-right text-slate-700">${fmtNum(l.pesoMedio, 1)} kg</td>
+                        <td class="px-4 py-3 text-slate-600">${esc(potName(l.potId))}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                          <button data-edit-lote="${esc(l.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-earth-200 hover:text-pasture-800" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button data-del-lote="${esc(l.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700" title="Excluir"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                      <th class="px-4 py-3">Brinco</th>
+                      <th class="px-4 py-3">Categoria / Ciclo</th>
+                      <th class="px-4 py-3">Sexo</th>
+                      <th class="px-4 py-3 text-right">Peso</th>
+                      <th class="px-4 py-3 text-center">ECC</th>
+                      <th class="px-4 py-3">Qualidade da Lã</th>
+                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-earth-100 text-xs">
+                    ${filteredAnimais.length === 0 ? `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Nenhum animal encontrado.</td></tr>` : ''}
+                    ${filteredAnimais.map((a) => `
+                      <tr class="hover:bg-earth-50/60 transition">
+                        <td class="px-4 py-3">
+                          <p class="font-bold text-pasture-900">${esc(a.brinco)}</p>
+                          ${a.nome ? `<p class="text-[11px] text-slate-500">${esc(a.nome)}</p>` : ''}
+                        </td>
+                        <td class="px-4 py-3">
+                          <span class="text-slate-800 font-medium">${esc(a.categoria)}</span>
+                          <span class="badge ${cicloBadge(a.ciclo)} ml-1">${esc(a.ciclo)}</span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">${esc(a.sexo)}</td>
+                        <td class="px-4 py-3 text-right font-semibold text-slate-800">${fmtNum(a.peso, 1)} kg</td>
+                        <td class="px-4 py-3 text-center text-slate-700">${fmtNum(a.ecc, 1)}</td>
+                        <td class="px-4 py-3 text-slate-600">${esc(a.laClasse)}</td>
+                        <td class="px-4 py-3">
+                          <span class="badge ${a.status === 'Carência' ? 'bg-amber-100 text-amber-800' : a.status === 'Gestante' ? 'bg-purple-100 text-purple-800' : a.status === 'Vendido' ? 'bg-slate-200 text-slate-700' : 'bg-pasture-50 text-pasture-700'}">${esc(a.status)}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                          <button data-edit-ani="${esc(a.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-earth-200 hover:text-pasture-800"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button data-del-ani="${esc(a.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `}
+        `;
+
+        el.querySelector('#tab-lotes').addEventListener('click', () => { rebanhoSubTab = 'lotes'; render(); });
+        el.querySelector('#tab-indiv').addEventListener('click', () => { rebanhoSubTab = 'indiv'; render(); });
+        el.querySelector('#add-lote-btn').addEventListener('click', () => openLoteModal());
+        el.querySelector('#add-animal-btn').addEventListener('click', () => openAnimalModal());
+        el.querySelector('#reb-search').addEventListener('input', (e) => {
+          rebanhoSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const input = document.getElementById('reb-search');
+          if (input) { input.focus(); input.setSelectionRange(pos, pos); }
+        });
+        el.querySelector('#reb-ciclo').addEventListener('change', (e) => { rebanhoCicloFilter = e.target.value; render(); });
+
+        el.querySelectorAll('[data-edit-lote]').forEach((b) => {
+          b.addEventListener('click', () => openLoteModal(state.lotes.find((x) => x.id === b.dataset.editLote)));
+        });
+        el.querySelectorAll('[data-del-lote]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const l = state.lotes.find((x) => x.id === b.dataset.delLote);
+            confirmAction('Excluir lote', `Deseja remover "${l.nome}"?`, 'Excluir', () => {
+              state.lotes = state.lotes.filter((x) => x.id !== l.id);
+              saveState();
+              showToast('Lote removido.');
+              render();
+            });
+          });
+        });
+        el.querySelectorAll('[data-edit-ani]').forEach((b) => {
+          b.addEventListener('click', () => openAnimalModal(state.animais.find((x) => x.id === b.dataset.editAni)));
+        });
+        el.querySelectorAll('[data-del-ani]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const a = state.animais.find((x) => x.id === b.dataset.delAni);
+            confirmAction('Excluir animal', `Remover brinco "${a.brinco}"?`, 'Excluir', () => {
+              state.animais = state.animais.filter((x) => x.id !== a.id);
+              saveState();
+              showToast('Animal removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 3. REPRODUÇÃO ==================
+      function renderReproducao(el) {
+        const totals = state.reproducao.reduce((acc, r) => {
+          acc.expostas += Number(r.matrizesExpostas || 0);
+          acc.prenhas += Number(r.prenhas || 0);
+          acc.vivos += Number(r.nascidosVivos || 0);
+          acc.mortos += Number(r.nascidosMortos || 0);
+          acc.desm += Number(r.desmamados || 0);
+          return acc;
+        }, { expostas: 0, prenhas: 0, vivos: 0, mortos: 0, desm: 0 });
+
+        const txPrenhez = totals.expostas > 0 ? (totals.prenhas / totals.expostas) * 100 : 0;
+        const txNatalidade = totals.expostas > 0 ? (totals.vivos / totals.expostas) * 100 : 0;
+        const txDesmame = totals.expostas > 0 ? (totals.desm / totals.expostas) * 100 : 0;
+        const mortNeonatal = (totals.vivos + totals.mortos) > 0 ? (totals.mortos / (totals.vivos + totals.mortos)) * 100 : 0;
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-pasture-900">Índices Reprodutivos Acumulados</h3>
+              <p class="text-xs text-slate-500">Eficiência do ciclo de cria (ovelhas expostas → cordeiros desmamados)</p>
+            </div>
+            <button id="add-rep-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nova Estação / Lote
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Taxa de Prenhez</p>
+              <p class="text-2xl font-bold text-pasture-800 mt-1">${fmtNum(txPrenhez, 1)}%</p>
+              <p class="text-[11px] text-slate-500 mt-1">${totals.prenhas} de ${totals.expostas} matrizes</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Taxa de Natalidade</p>
+              <p class="text-2xl font-bold text-sky-700 mt-1">${fmtNum(txNatalidade, 1)}%</p>
+              <p class="text-[11px] text-slate-500 mt-1">${totals.vivos} nascidos vivos</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Taxa de Desmame</p>
+              <p class="text-2xl font-bold text-wool-600 mt-1">${fmtNum(txDesmame, 1)}%</p>
+              <p class="text-[11px] text-slate-500 mt-1">${totals.desm} desmamados</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Mortalidade Neonatal</p>
+              <p class="text-2xl font-bold ${mortNeonatal <= 5 ? 'text-pasture-700' : 'text-red-600'} mt-1">${fmtNum(mortNeonatal, 1)}%</p>
+              <p class="text-[11px] text-slate-500 mt-1">${totals.mortos} natimortos/perdas</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            ${state.reproducao.map((r) => {
+              const pPren = r.matrizesExpostas > 0 ? ((r.prenhas / r.matrizesExpostas) * 100).toFixed(1) : '0.0';
+              const pDesm = r.matrizesExpostas > 0 ? ((r.desmamados / r.matrizesExpostas) * 100).toFixed(1) : '0.0';
+              return `
+                <div class="card p-5">
+                  <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h4 class="font-bold text-pasture-900">${esc(r.estacao)}</h4>
+                        <span class="badge bg-pasture-50 text-pasture-700">${esc(r.metodo)}</span>
+                      </div>
+                      <p class="text-xs text-slate-500 mt-0.5">Período: ${fmtDate(r.inicio)} a ${fmtDate(r.fim)} • Carneiros: ${esc(r.carneiros || '—')}</p>
+                    </div>
+                    <div class="flex gap-1">
+                      <button data-edit-rep="${esc(r.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-earth-200"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                      <button data-del-rep="${esc(r.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
+                    <div class="bg-earth-50 rounded-xl p-2.5"><p class="text-[10px] uppercase text-slate-500 font-semibold">Expostas</p><p class="text-base font-bold text-slate-800">${fmtNum(r.matrizesExpostas)}</p></div>
+                    <div class="bg-earth-50 rounded-xl p-2.5"><p class="text-[10px] uppercase text-slate-500 font-semibold">Prenhas</p><p class="text-base font-bold text-pasture-800">${fmtNum(r.prenhas)} <span class="text-[10px] font-medium">(${pPren}%)</span></p></div>
+                    <div class="bg-earth-50 rounded-xl p-2.5"><p class="text-[10px] uppercase text-slate-500 font-semibold">Partos</p><p class="text-base font-bold text-slate-800">${fmtNum(r.partos)}</p></div>
+                    <div class="bg-earth-50 rounded-xl p-2.5"><p class="text-[10px] uppercase text-slate-500 font-semibold">Nasc. Vivos</p><p class="text-base font-bold text-sky-700">${fmtNum(r.nascidosVivos)}</p></div>
+                    <div class="bg-earth-50 rounded-xl p-2.5"><p class="text-[10px] uppercase text-slate-500 font-semibold">Desmamados</p><p class="text-base font-bold text-wool-600">${fmtNum(r.desmamados)} <span class="text-[10px] font-medium">(${pDesm}%)</span></p></div>
+                  </div>
+                  ${r.obs ? `<p class="text-xs text-slate-600 mt-3 pt-2 border-t border-earth-100">${esc(r.obs)}</p>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        el.querySelector('#add-rep-btn').addEventListener('click', () => openRepModal());
+        el.querySelectorAll('[data-edit-rep]').forEach((b) => {
+          b.addEventListener('click', () => openRepModal(state.reproducao.find((x) => x.id === b.dataset.editRep)));
+        });
+        el.querySelectorAll('[data-del-rep]').forEach((b) => {
+          b.addEventListener('click', () => {
+            confirmAction('Excluir estação', 'Remover este registro reprodutivo?', 'Excluir', () => {
+              state.reproducao = state.reproducao.filter((x) => x.id !== b.dataset.delRep);
+              saveState();
+              showToast('Registro removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 4. RECRIA, ENGORDA & ABATE ==================
+      function renderEngorda(el) {
+        const m = computeMetrics();
+        const lotesRE = state.lotes.filter((l) => l.ciclo === 'Recria' || l.ciclo === 'Engorda' || l.categoria === 'Cordeiros');
+        const rendCarc = Number(state.config.rendimentoCarcacaPadrao || 47);
+        const precoVivo = Number(state.config.precoKgVivoRef || 11.5);
+        const alvoKg = Number(state.config.pesoAlvoAbate || 38);
+
+        const engTotalCab = state.lotes.filter((l) => l.ciclo === 'Engorda').reduce((s, l) => s + Number(l.quantidade || 0), 0);
+        const engPesoTotal = state.lotes.filter((l) => l.ciclo === 'Engorda').reduce((s, l) => s + (Number(l.quantidade || 0) * Number(l.pesoMedio || 0)), 0);
+        const engCarcEst = engPesoTotal * (rendCarc / 100);
+        const engValorEst = engPesoTotal * precoVivo;
+
+        const pesagensSorted = [...state.pesagens].sort((a, b) => b.data.localeCompare(a.data));
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-pasture-900">Desempenho de Peso &amp; Projeção de Abate</h3>
+              <p class="text-xs text-slate-500">Rendimento padrão de carcaça: ${rendCarc}% • Referência: ${fmtBRL(precoVivo)}/kg vivo</p>
+            </div>
+            <button id="add-pes-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Registrar Pesagem
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Cabeças em Engorda</p>
+              <p class="text-2xl font-bold text-pasture-900 mt-1">${fmtNum(engTotalCab)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Peso vivo total: ${fmtNum(engPesoTotal, 0)} kg</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Carcaça Estimada (${rendCarc}%)</p>
+              <p class="text-2xl font-bold text-amber-700 mt-1">${fmtNum(engCarcEst, 0)} kg</p>
+              <p class="text-[11px] text-slate-500 mt-1">Média ${engTotalCab > 0 ? fmtNum(engCarcEst / engTotalCab, 1) : '0,0'} kg/carcaça</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Receita Estimada do Lote</p>
+              <p class="text-2xl font-bold text-pasture-700 mt-1">${fmtBRL(engValorEst)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Base: ${fmtBRL(precoVivo)}/kg vivo</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5">
+              <h4 class="text-sm font-bold text-pasture-900 mb-3">Evolução de Peso (Lotes com Histórico)</h4>
+              <div class="relative h-64">
+                <canvas id="chart-pesagens"></canvas>
+              </div>
+            </div>
+
+            <div class="card p-5">
+              <h4 class="text-sm font-bold text-pasture-900 mb-3">Progresso até o Peso de Abate (${alvoKg} kg)</h4>
+              <div class="space-y-4">
+                ${lotesRE.map((l) => {
+                  const pct = Math.min(100, Math.round((Number(l.pesoMedio) / alvoKg) * 100));
+                  const gmd = m.gmdMap[l.id];
+                  const faltaKg = Math.max(0, alvoKg - Number(l.pesoMedio));
+                  const diasFaltam = (gmd && gmd > 0 && faltaKg > 0) ? Math.ceil((faltaKg * 1000) / gmd) : null;
+                  return `
+                    <div class="p-3 rounded-xl bg-earth-50 border border-earth-200">
+                      <div class="flex items-center justify-between mb-1">
+                        <div>
+                          <span class="text-xs font-bold text-pasture-900">${esc(l.nome)}</span>
+                          <span class="text-[11px] text-slate-500 ml-1">(${fmtNum(l.quantidade)} cab)</span>
+                        </div>
+                        <span class="text-xs font-bold text-slate-800">${fmtNum(l.pesoMedio, 1)} kg</span>
+                      </div>
+                      <div class="w-full h-2 rounded-full bg-earth-200 overflow-hidden my-1.5">
+                        <div class="h-full rounded-full ${pct >= 100 ? 'bg-pasture-600' : 'bg-wool-400'}" style="width:${pct}%"></div>
+                      </div>
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                        <span>${gmd ? `GMD: <strong>+${gmd} g/dia</strong>` : 'Registre 2 pesagens p/ GMD'}</span>
+                        <span>${faltaKg === 0 ? 'Pronto p/ abate!' : diasFaltam ? `~${diasFaltam} dias p/ ${alvoKg} kg` : `Faltam ${fmtNum(faltaKg, 1)} kg`}</span>
+                      </div>
+                      ${l.ciclo === 'Engorda' ? `
+                        <div class="mt-2 pt-2 border-t border-earth-200 flex justify-end">
+                          <button data-vender-lote="${esc(l.id)}" class="text-[11px] font-semibold text-pasture-700 hover:underline flex items-center gap-1">
+                            <i data-lucide="dollar-sign" class="w-3 h-3"></i> Registrar Venda / Abate
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-earth-200">
+              <h4 class="text-sm font-bold text-pasture-900">Histórico de Pesagens</h4>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="px-4 py-2.5">Data</th>
+                    <th class="px-4 py-2.5">Lote</th>
+                    <th class="px-4 py-2.5 text-right">Peso Médio</th>
+                    <th class="px-4 py-2.5">Observação</th>
+                    <th class="px-4 py-2.5 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-earth-100 text-xs">
+                  ${pesagensSorted.map((p) => {
+                    const lote = state.lotes.find((x) => x.id === p.loteId);
+                    return `
+                      <tr class="hover:bg-earth-50/60">
+                        <td class="px-4 py-2.5 font-medium">${fmtDate(p.data)}</td>
+                        <td class="px-4 py-2.5 text-pasture-900 font-semibold">${esc(lote ? lote.nome : 'Lote removido')}</td>
+                        <td class="px-4 py-2.5 text-right font-bold">${fmtNum(p.pesoMedio, 1)} kg</td>
+                        <td class="px-4 py-2.5 text-slate-600">${esc(p.obs || '—')}</td>
+                        <td class="px-4 py-2.5 text-right">
+                          <button data-del-pes="${esc(p.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('#add-pes-btn').addEventListener('click', () => openPesagemModal());
+        el.querySelectorAll('[data-del-pes]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.pesagens = state.pesagens.filter((x) => x.id !== b.dataset.delPes);
+            saveState();
+            showToast('Pesagem removida.');
+            render();
+          });
+        });
+        el.querySelectorAll('[data-vender-lote]').forEach((b) => {
+          b.addEventListener('click', () => openVendaAbateModal(state.lotes.find((x) => x.id === b.dataset.venderLote)));
+        });
+
+        // Chart pesagens
+        if (typeof Chart !== 'undefined') {
+          const ctx = el.querySelector('#chart-pesagens');
+          if (ctx) {
+            const dates = [...new Set(state.pesagens.map((p) => p.data))].sort();
+            const palette = ['#1b4332', '#0284c7', '#d49a3a', '#7c3aed'];
+            const datasets = [];
+            state.lotes.forEach((l, idx) => {
+              const pts = dates.map((d) => {
+                const found = state.pesagens.find((p) => p.loteId === l.id && p.data === d);
+                return found ? found.pesoMedio : null;
+              });
+              if (pts.some((v) => v !== null)) {
+                datasets.push({
+                  label: l.nome,
+                  data: pts,
+                  borderColor: palette[idx % palette.length],
+                  backgroundColor: palette[idx % palette.length],
+                  spanGaps: true,
+                  tension: 0.25,
+                  borderWidth: 2.5,
+                  pointRadius: 4
+                });
+              }
+            });
+            activeCharts.push(new Chart(ctx, {
+              type: 'line',
+              data: { labels: dates.map(fmtDate), datasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                scales: {
+                  y: { beginAtZero: false, grid: { color: '#efede6' }, title: { display: true, text: 'kg' } },
+                  x: { grid: { display: false } }
+                }
+              }
+            }));
+          }
+        }
+      }
+
+      // ================== 5. ESQUILA & LÃ ==================
+      function renderLa(el) {
+        const m = computeMetrics();
+        const estocadaKg = state.esquilas.filter((e) => e.status === 'Estocado').reduce((s, e) => s + Number(e.pesoTotalKg || 0), 0);
+        const vendidaVal = state.esquilas.filter((e) => e.status === 'Vendido').reduce((s, e) => s + (Number(e.pesoTotalKg) * Number(e.precoKg)), 0);
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-pasture-900">Safra de Lã &amp; Controle de Esquila</h3>
+              <p class="text-xs text-slate-500">Raça ${esc(state.config.racaPrincipal)} • Acompanhe rendimento (kg/cab), micragem e venda de velos</p>
+            </div>
+            <button id="add-esq-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-wool-500 hover:bg-wool-600 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Registrar Esquila
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Total Tosquiado</p>
+              <p class="text-2xl font-bold text-pasture-900 mt-1">${fmtNum(m.totalLaKg, 1)} kg</p>
+              <p class="text-[11px] text-slate-500 mt-1">${fmtNum(m.totalLaCab)} animais esquilados</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Rendimento Médio</p>
+              <p class="text-2xl font-bold text-wool-600 mt-1">${fmtNum(m.mediaLaCab, 2)} kg/cab</p>
+              <p class="text-[11px] text-slate-500 mt-1">Meta dupla aptidão: 3,5–4,5 kg</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Lã em Estoque</p>
+              <p class="text-2xl font-bold text-amber-700 mt-1">${fmtNum(estocadaKg, 1)} kg</p>
+              <p class="text-[11px] text-slate-500 mt-1">Aguardando venda</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Valor Realizado</p>
+              <p class="text-2xl font-bold text-pasture-700 mt-1">${fmtBRL(vendidaVal)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Total estimado safra: ${fmtBRL(m.valorLaTotal)}</p>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="px-4 py-3">Data</th>
+                    <th class="px-4 py-3">Lote</th>
+                    <th class="px-4 py-3 text-right">Cabeças</th>
+                    <th class="px-4 py-3 text-right">Peso Total</th>
+                    <th class="px-4 py-3 text-right">kg/cab</th>
+                    <th class="px-4 py-3">Classificação / Micragem</th>
+                    <th class="px-4 py-3 text-right">Valor Total</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-earth-100 text-xs">
+                  ${state.esquilas.map((e) => {
+                    const media = e.cabecas > 0 ? e.pesoTotalKg / e.cabecas : 0;
+                    const tot = Number(e.pesoTotalKg) * Number(e.precoKg);
+                    return `
+                      <tr class="hover:bg-earth-50/60">
+                        <td class="px-4 py-3">${fmtDate(e.data)}</td>
+                        <td class="px-4 py-3 font-bold text-pasture-900">${esc(e.loteNome)}</td>
+                        <td class="px-4 py-3 text-right">${fmtNum(e.cabecas)}</td>
+                        <td class="px-4 py-3 text-right font-semibold">${fmtNum(e.pesoTotalKg, 1)} kg</td>
+                        <td class="px-4 py-3 text-right text-wool-600 font-bold">${fmtNum(media, 2)}</td>
+                        <td class="px-4 py-3">
+                          <p class="text-slate-800">${esc(e.tipoLa)}</p>
+                          ${e.finuraMicrons ? `<p class="text-[11px] text-slate-500">${fmtNum(e.finuraMicrons, 1)} µm</p>` : ''}
+                        </td>
+                        <td class="px-4 py-3 text-right font-semibold">${fmtBRL(tot)}</td>
+                        <td class="px-4 py-3">
+                          <span class="badge ${e.status === 'Vendido' ? 'bg-pasture-50 text-pasture-700' : 'bg-wool-100 text-wool-600'}">${esc(e.status)}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                          ${e.status === 'Estocado' ? `<button data-vender-la="${esc(e.id)}" class="px-2 py-1 rounded-lg bg-pasture-50 text-pasture-700 hover:bg-pasture-100 text-[11px] font-semibold mr-1">Vender</button>` : ''}
+                          <button data-del-la="${esc(e.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('#add-esq-btn').addEventListener('click', () => openEsquilaModal());
+        el.querySelectorAll('[data-vender-la]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const e = state.esquilas.find((x) => x.id === b.dataset.venderLa);
+            if (!e) return;
+            e.status = 'Vendido';
+            const val = Number(e.pesoTotalKg) * Number(e.precoKg);
+            state.financeiro.unshift({
+              id: uid('fin'),
+              data: getTodayISO(),
+              tipo: 'Receita',
+              categoria: 'Lã / Esquila',
+              descricao: `Venda de ${fmtNum(e.pesoTotalKg, 1)} kg de lã (${e.loteNome})`,
+              valor: val
+            });
+            saveState();
+            showToast(`Venda de lã registrada no Financeiro (${fmtBRL(val)})!`);
+            render();
+          });
+        });
+        el.querySelectorAll('[data-del-la]').forEach((b) => {
+          b.addEventListener('click', () => {
+            confirmAction('Excluir esquila', 'Remover este registro de esquila?', 'Excluir', () => {
+              state.esquilas = state.esquilas.filter((x) => x.id !== b.dataset.delLa);
+              saveState();
+              showToast('Registro removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 6. SANIDADE & CARÊNCIA ==================
+      function renderSanidade(el) {
+        const today = getTodayISO();
+        const sorted = [...state.sanidade].sort((a, b) => b.data.localeCompare(a.data));
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-pasture-900">Calendário Sanitário &amp; Controle de Carência</h3>
+              <p class="text-xs text-slate-500">Registre vacinas, vermífugos, Famacha e OPG com cálculo automático de liberação para abate</p>
+            </div>
+            <button id="add-san-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Manejo
+            </button>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="px-4 py-3">Data</th>
+                    <th class="px-4 py-3">Lote / Alvo</th>
+                    <th class="px-4 py-3">Tipo</th>
+                    <th class="px-4 py-3">Produto / Dose</th>
+                    <th class="px-4 py-3 text-center">Famacha / OPG</th>
+                    <th class="px-4 py-3">Carência Abate</th>
+                    <th class="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-earth-100 text-xs">
+                  ${sorted.map((s) => {
+                    const lib = s.carenciaDias > 0 ? addDaysISO(s.data, s.carenciaDias) : null;
+                    const rest = lib ? daysBetween(today, lib) : 0;
+                    const carenciaBadge = !lib
+                      ? `<span class="badge bg-earth-100 text-slate-600">Sem carência</span>`
+                      : rest > 0
+                        ? `<span class="badge bg-amber-100 text-amber-800">Restam ${rest}d (${fmtDate(lib)})</span>`
+                        : `<span class="badge bg-pasture-50 text-pasture-700">Liberado</span>`;
+                    return `
+                      <tr class="hover:bg-earth-50/60">
+                        <td class="px-4 py-3">${fmtDate(s.data)}</td>
+                        <td class="px-4 py-3 font-bold text-pasture-900">${esc(s.alvo)}</td>
+                        <td class="px-4 py-3">${esc(s.tipo)}</td>
+                        <td class="px-4 py-3">
+                          <p class="font-medium text-slate-800">${esc(s.produto)}</p>
+                          <p class="text-[11px] text-slate-500">${esc(s.dose || '—')}</p>
+                        </td>
+                        <td class="px-4 py-3 text-center text-slate-600">
+                          ${s.famachaMedio ? `F: ${esc(s.famachaMedio)}` : '—'}
+                          ${s.opg ? `<br><span class="text-[10px]">OPG: ${fmtNum(s.opg)}</span>` : ''}
+                        </td>
+                        <td class="px-4 py-3">${carenciaBadge}</td>
+                        <td class="px-4 py-3 text-right">
+                          <button data-del-san="${esc(s.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('#add-san-btn').addEventListener('click', () => openSanidadeModal());
+        el.querySelectorAll('[data-del-san]').forEach((b) => {
+          b.addEventListener('click', () => {
+            confirmAction('Excluir registro sanitário', 'Remover este manejo?', 'Excluir', () => {
+              state.sanidade = state.sanidade.filter((x) => x.id !== b.dataset.delSan);
+              saveState();
+              showToast('Registro sanitário removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 7. PIQUETES / POTREIROS & PASTAGENS ==================
+      function renderPotreiros(el) {
+        const today = getTodayISO();
+        const totalArea = state.potreiros.reduce((s, p) => s + Number(p.areaHa || 0), 0);
+        const totalInsumosCusto = state.potreiros.reduce((s, p) => {
+          const list = Array.isArray(p.insumos) ? p.insumos : [];
+          return s + list.reduce((a, i) => a + Number(i.custo || 0), 0);
+        }, 0);
+        const totalInsumosQtd = state.potreiros.reduce((s, p) => s + (Array.isArray(p.insumos) ? p.insumos.length : 0), 0);
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-pasture-900">Cadastro de Áreas (Piquetes / Potreiros)</h3>
+              <p class="text-xs text-slate-500">Tipo de pastagem, insumos utilizados na formação, dias de ocupação e lotação</p>
+            </div>
+            <button id="add-pot-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Piquete / Potreiro
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Áreas Cadastradas</p>
+              <p class="text-2xl font-bold text-pasture-900 mt-1">${state.potreiros.length} <span class="text-sm font-medium text-slate-500">piquetes</span></p>
+              <p class="text-[11px] text-slate-500 mt-1">Soma das áreas: ${fmtNum(totalArea, 1)} ha</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Insumos Registrados</p>
+              <p class="text-2xl font-bold text-wool-600 mt-1">${totalInsumosQtd}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Sementes, corretivos, adubos e defensivos</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Investimento em Formação</p>
+              <p class="text-2xl font-bold text-pasture-700 mt-1">${fmtBRL(totalInsumosCusto)}</p>
+              <p class="text-[11px] text-slate-500 mt-1">${totalArea > 0 ? `Média: ${fmtBRL(totalInsumosCusto / totalArea)}/ha` : '—'}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            ${state.potreiros.length === 0 ? `<div class="card p-8 text-center text-xs text-slate-400 md:col-span-2 xl:col-span-3">Nenhum piquete cadastrado ainda. Clique em <strong>Novo Piquete / Potreiro</strong> para começar.</div>` : ''}
+            ${state.potreiros.map((p) => {
+              const lotesAqui = state.lotes.filter((l) => l.potId === p.id);
+              const totalCab = lotesAqui.reduce((s, l) => s + Number(l.quantidade || 0), 0);
+              const pvTotal = lotesAqui.reduce((s, l) => s + (Number(l.quantidade || 0) * Number(l.pesoMedio || 0)), 0);
+              const lotacaoCabHa = p.areaHa > 0 ? totalCab / p.areaHa : 0;
+              const diasOcup = (p.entrada && totalCab > 0) ? Math.max(0, daysBetween(p.entrada, today)) : 0;
+              const insumos = Array.isArray(p.insumos) ? p.insumos : [];
+              const custoArea = insumos.reduce((s, i) => s + Number(i.custo || 0), 0);
+              return `
+                <div class="card p-5 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h4 class="font-bold text-pasture-900 text-sm">${esc(p.nome)}</h4>
+                        <p class="text-xs text-slate-600 mt-0.5"><span class="font-semibold text-pasture-700">${esc(p.pastagem)}</span> • <strong>${fmtNum(p.areaHa, 1)} ha</strong></p>
+                        ${p.dataFormacao ? `<p class="text-[11px] text-slate-500">Formação: ${fmtDate(p.dataFormacao)}</p>` : ''}
+                      </div>
+                      <span class="badge ${totalCab > 0 ? 'bg-pasture-50 text-pasture-700' : 'bg-sky-50 text-sky-700'}">${totalCab > 0 ? 'Ocupado' : 'Descanso'}</span>
+                    </div>
+
+                    ${p.obsPastagem ? `<p class="text-[11px] text-slate-600 mt-2 bg-earth-50/70 rounded-lg px-2.5 py-1.5">${esc(p.obsPastagem)}</p>` : ''}
+
+                    <div class="grid grid-cols-2 gap-2 my-3.5">
+                      <div class="bg-earth-50 rounded-xl p-2.5">
+                        <p class="text-[10px] uppercase font-semibold text-slate-500">Lotação</p>
+                        <p class="text-sm font-bold text-slate-800">${fmtNum(lotacaoCabHa, 1)} cab/ha</p>
+                        <p class="text-[10px] text-slate-500">${fmtNum(totalCab)} cab (${fmtNum(pvTotal / Math.max(1, p.areaHa), 0)} kg/ha)</p>
+                      </div>
+                      <div class="bg-earth-50 rounded-xl p-2.5">
+                        <p class="text-[10px] uppercase font-semibold text-slate-500">Permanência</p>
+                        <p class="text-sm font-bold ${diasOcup > 35 ? 'text-amber-700' : 'text-slate-800'}">${totalCab > 0 ? `${diasOcup} dias` : 'Em pausa'}</p>
+                        <p class="text-[10px] text-slate-500">${p.entrada && totalCab > 0 ? `Desde ${fmtDate(p.entrada)}` : 'Sem animais'}</p>
+                      </div>
+                    </div>
+
+                    <div class="space-y-1.5 mb-3.5">
+                      <div class="flex items-center justify-between">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase">Insumos na formação (${insumos.length})</p>
+                        <button data-add-ins="${esc(p.id)}" class="text-[11px] font-semibold text-wool-600 hover:underline flex items-center gap-0.5">
+                          <i data-lucide="plus" class="w-3 h-3"></i> Insumo
+                        </button>
+                      </div>
+                      ${insumos.length === 0 ? `<p class="text-[11px] text-slate-400 italic">Nenhum insumo registrado para esta área.</p>` : `
+                        <div class="space-y-1">
+                          ${insumos.map((i) => `
+                            <div class="flex items-start justify-between gap-2 text-[11px] bg-wool-50/70 border border-wool-100 px-2.5 py-1.5 rounded-lg">
+                              <div class="min-w-0">
+                                <p class="font-semibold text-slate-800 truncate">${esc(i.nome)}</p>
+                                <p class="text-[10px] text-slate-500">${esc(i.categoria)}${i.quantidade ? ` • ${esc(i.quantidade)}` : ''}${i.data ? ` • ${fmtDate(i.data)}` : ''}</p>
+                              </div>
+                              <div class="flex items-center gap-1.5 shrink-0">
+                                ${Number(i.custo) > 0 ? `<span class="font-semibold text-pasture-800">${fmtBRL(i.custo)}</span>` : ''}
+                                <button data-del-ins="${esc(i.id)}" data-pot-id="${esc(p.id)}" class="text-slate-400 hover:text-red-600" title="Remover insumo"><i data-lucide="x" class="w-3 h-3"></i></button>
+                              </div>
+                            </div>
+                          `).join('')}
+                        </div>
+                        ${custoArea > 0 ? `<p class="text-[10px] text-right font-semibold text-slate-600 pt-0.5">Total formação: ${fmtBRL(custoArea)} (${fmtBRL(custoArea / Math.max(0.1, p.areaHa))}/ha)</p>` : ''}
+                      `}
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <p class="text-[11px] font-semibold text-slate-500 uppercase">Lotes neste piquete:</p>
+                      ${lotesAqui.length === 0 ? `<p class="text-xs text-slate-400 italic">Nenhum lote alocado.</p>` : lotesAqui.map((l) => `
+                        <div class="flex items-center justify-between text-xs bg-pasture-50/60 px-2.5 py-1.5 rounded-lg">
+                          <span class="font-medium text-pasture-900">${esc(l.nome)}</span>
+                          <span class="text-slate-600">${fmtNum(l.quantidade)} cab</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-earth-100 flex justify-between items-center">
+                    <button data-edit-pot="${esc(p.id)}" class="text-xs font-semibold text-pasture-700 hover:underline">Editar piquete</button>
+                    <button data-del-pot="${esc(p.id)}" class="text-xs font-semibold text-red-600 hover:underline">Excluir</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        el.querySelector('#add-pot-btn').addEventListener('click', () => openPotreiroModal());
+        el.querySelectorAll('[data-edit-pot]').forEach((b) => {
+          b.addEventListener('click', () => openPotreiroModal(state.potreiros.find((x) => x.id === b.dataset.editPot)));
+        });
+        el.querySelectorAll('[data-add-ins]').forEach((b) => {
+          b.addEventListener('click', () => openInsumoModal(state.potreiros.find((x) => x.id === b.dataset.addIns)));
+        });
+        el.querySelectorAll('[data-del-ins]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const p = state.potreiros.find((x) => x.id === b.dataset.potId);
+            if (!p || !Array.isArray(p.insumos)) return;
+            p.insumos = p.insumos.filter((x) => x.id !== b.dataset.delIns);
+            saveState();
+            showToast('Insumo removido da área.');
+            render();
+          });
+        });
+        el.querySelectorAll('[data-del-pot]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const p = state.potreiros.find((x) => x.id === b.dataset.delPot);
+            confirmAction('Excluir piquete', `Remover "${p.nome}"? Os lotes alocados ficarão sem piquete.`, 'Excluir', () => {
+              state.lotes.forEach((l) => { if (l.potId === p.id) l.potId = ''; });
+              state.potreiros = state.potreiros.filter((x) => x.id !== p.id);
+              saveState();
+              showToast('Piquete removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 8. FINANCEIRO ==================
+      function renderFinanceiro(el) {
+        const m = computeMetrics();
+        const filtered = [...state.financeiro]
+          .filter((f) => finTipoFilter === 'Todos' || f.tipo === finTipoFilter)
+          .sort((a, b) => b.data.localeCompare(a.data));
+
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex bg-earth-200/70 p-1 rounded-xl">
+              <button data-ft="Todos" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${finTipoFilter === 'Todos' ? 'bg-white text-pasture-900 shadow-sm' : 'text-slate-600'}">Todos</button>
+              <button data-ft="Receita" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${finTipoFilter === 'Receita' ? 'bg-white text-pasture-700 shadow-sm' : 'text-slate-600'}">Receitas</button>
+              <button data-ft="Despesa" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${finTipoFilter === 'Despesa' ? 'bg-white text-red-700 shadow-sm' : 'text-slate-600'}">Despesas</button>
+            </div>
+            <button id="add-fin-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Novo Lançamento
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Receita Carne (Abate)</p>
+              <p class="text-xl font-bold text-pasture-800 mt-1">${fmtBRL(m.recCarne)}</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Receita Lã (Esquila)</p>
+              <p class="text-xl font-bold text-wool-600 mt-1">${fmtBRL(m.recLa)}</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Despesas Totais</p>
+              <p class="text-xl font-bold text-red-700 mt-1">${fmtBRL(m.totalDespesas)}</p>
+            </div>
+            <div class="card p-4">
+              <p class="text-[11px] font-semibold uppercase text-slate-500">Saldo Líquido</p>
+              <p class="text-xl font-bold ${m.saldo >= 0 ? 'text-pasture-700' : 'text-red-700'} mt-1">${fmtBRL(m.saldo)}</p>
+            </div>
+          </div>
+
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-earth-50 border-b border-earth-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="px-4 py-3">Data</th>
+                    <th class="px-4 py-3">Tipo</th>
+                    <th class="px-4 py-3">Categoria</th>
+                    <th class="px-4 py-3">Descrição</th>
+                    <th class="px-4 py-3 text-right">Valor</th>
+                    <th class="px-4 py-3 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-earth-100 text-xs">
+                  ${filtered.map((f) => `
+                    <tr class="hover:bg-earth-50/60">
+                      <td class="px-4 py-3">${fmtDate(f.data)}</td>
+                      <td class="px-4 py-3"><span class="badge ${f.tipo === 'Receita' ? 'bg-pasture-50 text-pasture-700' : 'bg-red-50 text-red-700'}">${esc(f.tipo)}</span></td>
+                      <td class="px-4 py-3 text-slate-700">${esc(f.categoria)}</td>
+                      <td class="px-4 py-3 text-slate-800">${esc(f.descricao)}</td>
+                      <td class="px-4 py-3 text-right font-bold ${f.tipo === 'Receita' ? 'text-pasture-700' : 'text-red-700'}">${f.tipo === 'Receita' ? '+' : '-'}${fmtBRL(f.valor)}</td>
+                      <td class="px-4 py-3 text-right">
+                        <button data-del-fin="${esc(f.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-100 hover:text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        el.querySelectorAll('[data-ft]').forEach((b) => {
+          b.addEventListener('click', () => { finTipoFilter = b.dataset.ft; render(); });
+        });
+        el.querySelector('#add-fin-btn').addEventListener('click', () => openFinanceiroModal());
+        el.querySelectorAll('[data-del-fin]').forEach((b) => {
+          b.addEventListener('click', () => {
+            confirmAction('Excluir lançamento', 'Remover este lançamento financeiro?', 'Excluir', () => {
+              state.financeiro = state.financeiro.filter((x) => x.id !== b.dataset.delFin);
+              saveState();
+              showToast('Lançamento removido.');
+              render();
+            });
+          });
+        });
+      }
+
+      // ================== 9. CONFIGURAÇÕES ==================
+      function renderConfig(el) {
+        const c = state.config;
+        el.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-6">
+              <h3 class="text-sm font-bold text-pasture-900 mb-4">Dados da Propriedade &amp; Parâmetros</h3>
+              <form id="cfg-form" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nome da Propriedade</label>
+                  <input name="propriedade" value="${esc(c.propriedade)}" required class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Localização</label>
+                    <input name="localizacao" value="${esc(c.localizacao)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Raça Principal (Carne + Lã)</label>
+                    <select name="racaPrincipal" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                      ${['Corriedale', 'Ideal (Polwarth)', 'Romney Marsh', 'Merino Australiano', 'Texel', 'Hampshire Down', 'Cruza Dupla Aptidão'].map((r) => `<option value="${r}" ${c.racaPrincipal === r ? 'selected' : ''}>${r}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Área Total (ha)</label>
+                    <input name="areaTotalHa" type="number" step="0.1" value="${esc(c.areaTotalHa)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Alvo Abate (kg)</label>
+                    <input name="pesoAlvoAbate" type="number" step="0.5" value="${esc(c.pesoAlvoAbate)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Rend. Carcaça (%)</label>
+                    <input name="rendimentoCarcacaPadrao" type="number" step="0.5" value="${esc(c.rendimentoCarcacaPadrao)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">R$/kg vivo ref.</label>
+                    <input name="precoKgVivoRef" type="number" step="0.1" value="${esc(c.precoKgVivoRef)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">R$/kg lã ref.</label>
+                    <input name="precoKgLaRef" type="number" step="0.1" value="${esc(c.precoKgLaRef)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                  </div>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-pasture-700 hover:bg-pasture-800 transition">Salvar Configurações</button>
+              </form>
+            </div>
+
+            <div class="card p-6 flex flex-col justify-between gap-5">
+              <div>
+                <h3 class="text-sm font-bold text-pasture-900 mb-2">Backup &amp; Gestão de Dados</h3>
+                <p class="text-xs text-slate-600 mb-4">Seus registros ficam salvos localmente no navegador. Faça backup em JSON para guardar uma cópia segura ou exporte o resumo em CSV para planilhas.</p>
+                <div class="space-y-2.5">
+                  <button id="btn-export-json" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-earth-100 hover:bg-earth-200 text-slate-800 transition">
+                    <i data-lucide="file-json" class="w-4 h-4"></i> Baixar Backup Completo (JSON)
+                  </button>
+                  <button id="btn-export-csv-cfg" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-earth-100 hover:bg-earth-200 text-slate-800 transition">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Exportar Rebanho e Financeiro (CSV)
+                  </button>
+                  <label class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-pasture-50 hover:bg-pasture-100 text-pasture-800 border border-pasture-200 cursor-pointer transition">
+                    <i data-lucide="upload" class="w-4 h-4"></i> Importar Backup (JSON)
+                    <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-earth-200">
+                <p class="text-xs font-semibold text-slate-700 mb-2">Área de Testes</p>
+                <div class="flex flex-wrap gap-2">
+                  <button id="btn-reset-demo" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Restaurar Exemplos</button>
+                  <button id="btn-clear-all" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">Zerar Tudo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        el.querySelector('#cfg-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.config = {
+            propriedade: String(fd.get('propriedade') || '').trim(),
+            localizacao: String(fd.get('localizacao') || '').trim(),
+            racaPrincipal: String(fd.get('racaPrincipal') || 'Corriedale'),
+            areaTotalHa: Number(fd.get('areaTotalHa') || 180),
+            pesoAlvoAbate: Number(fd.get('pesoAlvoAbate') || 38),
+            rendimentoCarcacaPadrao: Number(fd.get('rendimentoCarcacaPadrao') || 47),
+            precoKgVivoRef: Number(fd.get('precoKgVivoRef') || 11.5),
+            precoKgLaRef: Number(fd.get('precoKgLaRef') || 16)
+          };
+          saveState();
+          showToast('Configurações salvas!');
+          render();
+        });
+
+        el.querySelector('#btn-export-json').addEventListener('click', exportJSON);
+        el.querySelector('#btn-export-csv-cfg').addEventListener('click', exportCSV);
+        el.querySelector('#input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (parsed && parsed.config && Array.isArray(parsed.lotes)) {
+                state = parsed;
+                saveState();
+                showToast('Backup restaurado com sucesso!');
+                render();
+              } else {
+                showToast('Arquivo JSON inválido.', 'error');
+              }
+            } catch (err) {
+              showToast('Erro ao ler backup.', 'error');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        el.querySelector('#btn-reset-demo').addEventListener('click', () => {
+          confirmAction('Restaurar dados de exemplo', 'Isso substituirá seus registros atuais pelos dados iniciais de demonstração.', 'Restaurar', () => {
+            state = getDefaultState();
+            saveState();
+            showToast('Dados de exemplo restaurados.');
+            render();
+          });
+        });
+
+        el.querySelector('#btn-clear-all').addEventListener('click', () => {
+          confirmAction('Zerar todos os dados', 'Todos os lotes, animais, esquilas e lançamentos serão apagados para você começar do zero.', 'Zerar', () => {
+            state = {
+              ...state,
+              potreiros: [],
+              lotes: [],
+              animais: [],
+              reproducao: [],
+              pesagens: [],
+              esquilas: [],
+              sanidade: [],
+              financeiro: []
+            };
+            saveState();
+            showToast('Todos os registros foram zerados.', 'warning');
+            render();
+          });
+        });
+      }
+
+      // ================== MODALS ==================
+      function openQuickAddMenu() {
+        openModal('Novo Registro', `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button data-qa="lote" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-pasture-50 text-left transition">
+              <i data-lucide="layers" class="w-5 h-5 text-pasture-700"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Novo Lote</p><p class="text-[11px] text-slate-500">Cria, Recria ou Engorda</p></div>
+            </button>
+            <button data-qa="animal" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-pasture-50 text-left transition">
+              <i data-lucide="tag" class="w-5 h-5 text-pasture-700"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Animal (Brinco)</p><p class="text-[11px] text-slate-500">Ficha individual</p></div>
+            </button>
+            <button data-qa="pesagem" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-pasture-50 text-left transition">
+              <i data-lucide="scale" class="w-5 h-5 text-amber-700"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Pesagem</p><p class="text-[11px] text-slate-500">Atualiza GMD</p></div>
+            </button>
+            <button data-qa="esquila" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-wool-50 text-left transition">
+              <i data-lucide="scissors" class="w-5 h-5 text-wool-600"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Esquila / Lã</p><p class="text-[11px] text-slate-500">Safra e estoque</p></div>
+            </button>
+            <button data-qa="sanidade" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-amber-50 text-left transition">
+              <i data-lucide="syringe" class="w-5 h-5 text-amber-700"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Manejo Sanitário</p><p class="text-[11px] text-slate-500">Vacina, vermífugo, OPG</p></div>
+            </button>
+            <button data-qa="financeiro" class="flex items-center gap-3 p-3 rounded-xl border border-earth-200 hover:bg-pasture-50 text-left transition">
+              <i data-lucide="wallet" class="w-5 h-5 text-pasture-700"></i>
+              <div><p class="text-xs font-bold text-pasture-900">Financeiro</p><p class="text-[11px] text-slate-500">Receita ou despesa</p></div>
+            </button>
+          </div>
+        `, (body) => {
+          body.querySelectorAll('[data-qa]').forEach((btn) => {
+            btn.addEventListener('click', () => triggerActionModal(btn.dataset.qa));
+          });
+        });
+      }
+
+      function triggerActionModal(type) {
+        switch (type) {
+          case 'lote': openLoteModal(); break;
+          case 'animal': openAnimalModal(); break;
+          case 'pesagem': openPesagemModal(); break;
+          case 'esquila': openEsquilaModal(); break;
+          case 'sanidade': openSanidadeModal(); break;
+          case 'financeiro': openFinanceiroModal(); break;
+          default: openQuickAddMenu();
+        }
+      }
+
+      function openLoteModal(edit = null) {
+        const l = edit || { nome: '', ciclo: 'Cria', categoria: 'Matrizes', quantidade: 0, pesoMedio: 40, potId: '', obs: '' };
+        openModal(edit ? 'Editar Lote' : 'Novo Lote', `
+          <form id="f-lote" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nome do Lote *</label>
+              <input name="nome" required value="${esc(l.nome)}" placeholder="Ex: Cordeiros Desmame Lote B" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ciclo</label>
+                <select name="ciclo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Cria', 'Recria', 'Engorda'].map((c) => `<option value="${c}" ${l.ciclo === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                <select name="categoria" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Matrizes', 'Reprodutores', 'Cordeiros', 'Borregas', 'Borregos', 'Terminação', 'Descarte'].map((c) => `<option value="${c}" ${l.categoria === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quantidade (cab) *</label>
+                <input name="quantidade" type="number" min="0" required value="${esc(l.quantidade)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso Médio (kg)</label>
+                <input name="pesoMedio" type="number" step="0.1" min="0" value="${esc(l.pesoMedio)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Potreiro Alocado</label>
+              <select name="potId" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                <option value="">Sem potreiro</option>
+                ${state.potreiros.map((p) => `<option value="${esc(p.id)}" ${l.potId === p.id ? 'selected' : ''}>${esc(p.nome)} (${fmtNum(p.areaHa, 1)} ha)</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Observações</label>
+              <textarea name="obs" rows="2" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200">${esc(l.obs || '')}</textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar Lote</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-lote').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+              id: edit ? edit.id : uid('lot'),
+              nome: String(fd.get('nome')).trim(),
+              ciclo: String(fd.get('ciclo')),
+              categoria: String(fd.get('categoria')),
+              quantidade: Number(fd.get('quantidade') || 0),
+              pesoMedio: Number(fd.get('pesoMedio') || 0),
+              potId: String(fd.get('potId') || ''),
+              status: 'Ativo',
+              obs: String(fd.get('obs') || '').trim()
+            };
+            if (edit) {
+              const idx = state.lotes.findIndex((x) => x.id === edit.id);
+              if (idx >= 0) state.lotes[idx] = data;
+            } else {
+              state.lotes.push(data);
+            }
+            saveState();
+            closeModal();
+            showToast(edit ? 'Lote atualizado.' : 'Lote cadastrado!');
+            render();
+          });
+        });
+      }
+
+      function openAnimalModal(edit = null) {
+        const a = edit || { brinco: '', nome: '', categoria: 'Matriz', ciclo: 'Cria', sexo: 'Fêmea', nascimento: getTodayISO(), peso: 45, ecc: 3.0, laClasse: 'Fina (25–27 µm)', status: 'Ativo' };
+        openModal(edit ? 'Editar Animal' : 'Novo Brinco Individual', `
+          <form id="f-ani" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nº Brinco / ID *</label>
+                <input name="brinco" required value="${esc(a.brinco)}" placeholder="Ex: CR-210" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nome / Apelido</label>
+                <input name="nome" value="${esc(a.nome || '')}" placeholder="Opcional" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                <select name="categoria" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Matriz', 'Reprodutor', 'Borrega', 'Cordeiro', 'Capão / Macho'].map((x) => `<option value="${x}" ${a.categoria === x ? 'selected' : ''}>${x}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ciclo</label>
+                <select name="ciclo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Cria', 'Recria', 'Engorda'].map((x) => `<option value="${x}" ${a.ciclo === x ? 'selected' : ''}>${x}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Sexo</label>
+                <select name="sexo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Fêmea" ${a.sexo === 'Fêmea' ? 'selected' : ''}>Fêmea</option>
+                  <option value="Macho" ${a.sexo === 'Macho' ? 'selected' : ''}>Macho</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Peso (kg)</label>
+                <input name="peso" type="number" step="0.1" value="${esc(a.peso)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">ECC (1–5)</label>
+                <input name="ecc" type="number" step="0.5" min="1" max="5" value="${esc(a.ecc)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Ativo', 'Gestante', 'Carência', 'Vendido'].map((x) => `<option value="${x}" ${a.status === x ? 'selected' : ''}>${x}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Classificação da Lã</label>
+                <select name="laClasse" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Fina (25–27 µm)', 'Média (28–30 µm)', 'Grosseira (>30 µm)', 'Não avaliada'].map((x) => `<option value="${x}" ${a.laClasse === x ? 'selected' : ''}>${x}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nascimento</label>
+                <input name="nascimento" type="date" value="${esc(a.nascimento || '')}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-ani').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+              id: edit ? edit.id : uid('ani'),
+              brinco: String(fd.get('brinco')).trim(),
+              nome: String(fd.get('nome') || '').trim(),
+              categoria: String(fd.get('categoria')),
+              ciclo: String(fd.get('ciclo')),
+              sexo: String(fd.get('sexo')),
+              nascimento: String(fd.get('nascimento') || ''),
+              peso: Number(fd.get('peso') || 0),
+              ecc: Number(fd.get('ecc') || 3),
+              laClasse: String(fd.get('laClasse')),
+              status: String(fd.get('status'))
+            };
+            if (edit) {
+              const idx = state.animais.findIndex((x) => x.id === edit.id);
+              if (idx >= 0) state.animais[idx] = data;
+            } else {
+              state.animais.push(data);
+            }
+            saveState();
+            closeModal();
+            showToast(edit ? 'Ficha atualizada.' : 'Animal cadastrado!');
+            render();
+          });
+        });
+      }
+
+      function openRepModal(edit = null) {
+        const r = edit || { estacao: '', metodo: 'Monta Natural', matrizesExpostas: 100, carneiros: '', inicio: getTodayISO(), fim: addDaysISO(getTodayISO(), 45), prenhas: 0, partos: 0, nascidosVivos: 0, nascidosMortos: 0, desmamados: 0, obs: '' };
+        openModal(edit ? 'Editar Estação Reprodutiva' : 'Nova Estação Reprodutiva', `
+          <form id="f-rep" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Estação / Lote *</label>
+                <input name="estacao" required value="${esc(r.estacao)}" placeholder="Ex: Safra 2027 — Lote Sul" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Método</label>
+                <select name="metodo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  ${['Monta Natural', 'IATF', 'Monta Controlada'].map((x) => `<option value="${x}" ${r.metodo === x ? 'selected' : ''}>${x}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Início</label><input name="inicio" type="date" value="${esc(r.inicio)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Término</label><input name="fim" type="date" value="${esc(r.fim)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Carneiros usados</label><input name="carneiros" value="${esc(r.carneiros)}" placeholder="Ex: RP-01, RP-02" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Expostas</label><input name="matrizesExpostas" type="number" min="0" value="${esc(r.matrizesExpostas)}" class="w-full px-2 py-1.5 text-xs rounded-lg border border-earth-200" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Prenhas</label><input name="prenhas" type="number" min="0" value="${esc(r.prenhas)}" class="w-full px-2 py-1.5 text-xs rounded-lg border border-earth-200" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Partos</label><input name="partos" type="number" min="0" value="${esc(r.partos)}" class="w-full px-2 py-1.5 text-xs rounded-lg border border-earth-200" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Vivos</label><input name="nascidosVivos" type="number" min="0" value="${esc(r.nascidosVivos)}" class="w-full px-2 py-1.5 text-xs rounded-lg border border-earth-200" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-1">Desm.</label><input name="desmamados" type="number" min="0" value="${esc(r.desmamados)}" class="w-full px-2 py-1.5 text-xs rounded-lg border border-earth-200" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Natimortos / Perdas</label><input name="nascidosMortos" type="number" min="0" value="${esc(r.nascidosMortos)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Observações</label><input name="obs" value="${esc(r.obs || '')}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-rep').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = {
+              id: edit ? edit.id : uid('rep'),
+              estacao: String(fd.get('estacao')).trim(),
+              metodo: String(fd.get('metodo')),
+              inicio: String(fd.get('inicio')),
+              fim: String(fd.get('fim')),
+              carneiros: String(fd.get('carneiros') || '').trim(),
+              matrizesExpostas: Number(fd.get('matrizesExpostas') || 0),
+              prenhas: Number(fd.get('prenhas') || 0),
+              partos: Number(fd.get('partos') || 0),
+              nascidosVivos: Number(fd.get('nascidosVivos') || 0),
+              nascidosMortos: Number(fd.get('nascidosMortos') || 0),
+              desmamados: Number(fd.get('desmamados') || 0),
+              obs: String(fd.get('obs') || '').trim()
+            };
+            if (edit) {
+              const idx = state.reproducao.findIndex((x) => x.id === edit.id);
+              if (idx >= 0) state.reproducao[idx] = data;
+            } else {
+              state.reproducao.unshift(data);
+            }
+            saveState();
+            closeModal();
+            showToast('Registro reprodutivo salvo!');
+            render();
+          });
+        });
+      }
+
+      function openPesagemModal() {
+        if (state.lotes.length === 0) {
+          showToast('Cadastre ao menos um lote antes de registrar pesagem.', 'warning');
+          return;
+        }
+        openModal('Registrar Pesagem de Lote', `
+          <form id="f-pes" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Lote</label>
+              <select name="loteId" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                ${state.lotes.map((l) => `<option value="${esc(l.id)}">${esc(l.nome)} (${fmtNum(l.pesoMedio, 1)} kg)</option>`).join('')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input name="data" type="date" required value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Peso Médio (kg) *</label><input name="pesoMedio" type="number" step="0.1" min="0" required placeholder="Ex: 37.5" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Observação</label><input name="obs" placeholder="Ex: Avaliação pré-embarque" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar Pesagem</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-pes').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const loteId = String(fd.get('loteId'));
+            const pesoMedio = Number(fd.get('pesoMedio'));
+            state.pesagens.push({
+              id: uid('pes'),
+              loteId,
+              data: String(fd.get('data')),
+              pesoMedio,
+              obs: String(fd.get('obs') || '').trim()
+            });
+            const lote = state.lotes.find((x) => x.id === loteId);
+            if (lote) lote.pesoMedio = pesoMedio;
+            saveState();
+            closeModal();
+            showToast('Pesagem registrada e peso do lote atualizado!');
+            render();
+          });
+        });
+      }
+
+      function openVendaAbateModal(lote) {
+        if (!lote) return;
+        const suggestedVal = Number(lote.quantidade) * Number(lote.pesoMedio) * Number(state.config.precoKgVivoRef);
+        openModal(`Venda / Abate — ${lote.nome}`, `
+          <form id="f-venda" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cabeças vendidas</label><input name="qtd" type="number" min="1" max="${lote.quantidade}" required value="${lote.quantidade}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input name="data" type="date" required value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Valor Total da Venda (R$)</label><input name="valor" type="number" step="0.01" min="0" required value="${suggestedVal.toFixed(2)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <p class="text-[11px] text-slate-500">Isso abaterá as cabeças do lote e lançará automaticamente a receita em <strong>Abate / Animais</strong> no Financeiro.</p>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Confirmar Venda</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-venda').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const qtd = Number(fd.get('qtd'));
+            const val = Number(fd.get('valor'));
+            lote.quantidade = Math.max(0, Number(lote.quantidade) - qtd);
+            if (lote.quantidade === 0) {
+              state.lotes = state.lotes.filter((x) => x.id !== lote.id);
+            }
+            state.financeiro.unshift({
+              id: uid('fin'),
+              data: String(fd.get('data')),
+              tipo: 'Receita',
+              categoria: 'Abate / Animais',
+              descricao: `Venda de ${qtd} cab para abate (${lote.nome})`,
+              valor: val
+            });
+            saveState();
+            closeModal();
+            showToast(`Venda registrada: ${fmtBRL(val)}!`);
+            render();
+          });
+        });
+      }
+
+      function openEsquilaModal() {
+        openModal('Registrar Esquila / Lã', `
+          <form id="f-esq" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input name="data" type="date" required value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Lote</label>
+                <input name="loteNome" required list="lotes-dl" placeholder="Ex: Matrizes em Cria A" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                <datalist id="lotes-dl">${state.lotes.map((l) => `<option value="${esc(l.nome)}"></option>`).join('')}</datalist>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cabeças Tosquiadas *</label><input name="cabecas" type="number" min="1" required placeholder="Ex: 50" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Peso Total Lã (kg) *</label><input name="pesoTotalKg" type="number" step="0.1" min="0" required placeholder="Ex: 195.5" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo / Classificação</label>
+                <select name="tipoLa" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Velo limpo (Fina/Média)">Velo limpo (Fina/Média)</option>
+                  <option value="Velo de Borrega (Fina)">Velo de Borrega (Fina)</option>
+                  <option value="Barriga / Garreio">Barriga / Garreio</option>
+                  <option value="Peça / Cascarria">Peça / Cascarria</option>
+                </select>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Finura (µm opcional)</label><input name="finuraMicrons" type="number" step="0.1" placeholder="Ex: 27.0" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Preço/kg (R$)</label><input name="precoKg" type="number" step="0.1" value="${esc(state.config.precoKgLaRef)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Estocado">Estocado</option>
+                  <option value="Vendido">Vendido (lançar no financeiro)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-wool-500 text-white hover:bg-wool-600">Salvar Esquila</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-esq').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const rec = {
+              id: uid('esq'),
+              data: String(fd.get('data')),
+              loteNome: String(fd.get('loteNome')).trim(),
+              cabecas: Number(fd.get('cabecas')),
+              pesoTotalKg: Number(fd.get('pesoTotalKg')),
+              tipoLa: String(fd.get('tipoLa')),
+              finuraMicrons: fd.get('finuraMicrons') ? Number(fd.get('finuraMicrons')) : 0,
+              precoKg: Number(fd.get('precoKg') || state.config.precoKgLaRef),
+              status: String(fd.get('status'))
+            };
+            state.esquilas.unshift(rec);
+            if (rec.status === 'Vendido') {
+              state.financeiro.unshift({
+                id: uid('fin'),
+                data: rec.data,
+                tipo: 'Receita',
+                categoria: 'Lã / Esquila',
+                descricao: `Venda de ${fmtNum(rec.pesoTotalKg, 1)} kg de lã (${rec.loteNome})`,
+                valor: rec.pesoTotalKg * rec.precoKg
+              });
+            }
+            saveState();
+            closeModal();
+            showToast('Esquila registrada!');
+            render();
+          });
+        });
+      }
+
+      function openSanidadeModal() {
+        openModal('Novo Manejo Sanitário', `
+          <form id="f-san" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input name="data" type="date" required value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+                <select name="tipo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Vermifugação">Vermifugação</option>
+                  <option value="Vacinação">Vacinação</option>
+                  <option value="Controle Famacha">Controle Famacha</option>
+                  <option value="Casqueamento">Casqueamento</option>
+                  <option value="Banho / Ectoparasitas">Banho / Ectoparasitas</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Lote ou Animal *</label>
+              <input name="alvo" required list="lotes-san" placeholder="Ex: Machos em Engorda (Lote 1)" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              <datalist id="lotes-san">${state.lotes.map((l) => `<option value="${esc(l.nome)}"></option>`).join('')}</datalist>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Produto *</label><input name="produto" required placeholder="Ex: Levamisol / Clostridiose" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Dose</label><input name="dose" placeholder="Ex: 2 mL / cab" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Carência (dias)</label><input name="carenciaDias" type="number" min="0" value="28" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Famacha</label><input name="famachaMedio" placeholder="1–5" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">OPG</label><input name="opg" type="number" min="0" placeholder="Ex: 350" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar Manejo</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-san').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            state.sanidade.unshift({
+              id: uid('san'),
+              data: String(fd.get('data')),
+              tipo: String(fd.get('tipo')),
+              alvo: String(fd.get('alvo')).trim(),
+              produto: String(fd.get('produto')).trim(),
+              dose: String(fd.get('dose') || '').trim(),
+              carenciaDias: Number(fd.get('carenciaDias') || 0),
+              famachaMedio: String(fd.get('famachaMedio') || '').trim(),
+              opg: fd.get('opg') ? Number(fd.get('opg')) : ''
+            });
+            saveState();
+            closeModal();
+            showToast('Manejo sanitário registrado!');
+            render();
+          });
+        });
+      }
+
+      function openPotreiroModal(edit = null) {
+        const p = edit || { nome: '', areaHa: 25, pastagem: 'Campo Nativo', dataFormacao: '', entrada: '', obsPastagem: '', insumos: [] };
+        openModal(edit ? 'Editar Piquete / Potreiro' : 'Novo Piquete / Potreiro', `
+          <form id="f-pot" class="space-y-3.5">
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nome da Área / Piquete *</label><input name="nome" required value="${esc(p.nome)}" placeholder="Ex: Piquete 06 — Coxilha" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Área (ha) *</label><input name="areaHa" type="number" step="0.1" min="0.1" required value="${esc(p.areaHa)}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data de Entrada (lote)</label><input name="entrada" type="date" value="${esc(p.entrada || '')}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo de Pastagem *</label>
+                <input name="pastagem" required list="pastagens-dl" value="${esc(p.pastagem)}" placeholder="Ex: Azevém + Trevo Branco" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+                <datalist id="pastagens-dl">
+                  <option value="Campo Nativo"></option>
+                  <option value="Campo Nativo Melhorado"></option>
+                  <option value="Azevém"></option>
+                  <option value="Aveia Preta"></option>
+                  <option value="Aveia Preta + Azevém"></option>
+                  <option value="Azevém + Trevo Branco"></option>
+                  <option value="Cornichão + Trevo Branco"></option>
+                  <option value="Capim-Aruana"></option>
+                  <option value="Braquiária"></option>
+                  <option value="Sorgo Forrageiro"></option>
+                </datalist>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Data de Formação / Implantação</label>
+                <input name="dataFormacao" type="date" value="${esc(p.dataFormacao || '')}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Observações da Pastagem / Solo</label>
+              <textarea name="obsPastagem" rows="2" placeholder="Ex: Tipo de solo, drenagem, manejo de entrada/saída..." class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200">${esc(p.obsPastagem || '')}</textarea>
+            </div>
+            ${!edit ? `
+              <div class="rounded-xl bg-wool-50 border border-wool-100 p-3 space-y-2">
+                <p class="text-[11px] font-bold text-wool-600">Primeiro insumo da formação (opcional)</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input name="insNome" placeholder="Ex: Semente de Azevém / Calcário" class="px-2.5 py-1.5 text-xs rounded-lg border border-earth-200 bg-white" />
+                  <select name="insCat" class="px-2.5 py-1.5 text-xs rounded-lg border border-earth-200 bg-white">
+                    <option value="Semente">Semente</option>
+                    <option value="Corretivo / Calcário">Corretivo / Calcário</option>
+                    <option value="Adubo / Fertilizante">Adubo / Fertilizante</option>
+                    <option value="Herbicida / Defensivo">Herbicida / Defensivo</option>
+                    <option value="Inoculante">Inoculante</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input name="insQtd" placeholder="Dose/Qtd (ex: 30 kg/ha)" class="px-2.5 py-1.5 text-xs rounded-lg border border-earth-200 bg-white" />
+                  <input name="insCusto" type="number" step="0.01" min="0" placeholder="Custo total R$" class="px-2.5 py-1.5 text-xs rounded-lg border border-earth-200 bg-white" />
+                </div>
+              </div>
+            ` : `<p class="text-[11px] text-slate-500">Para adicionar ou remover insumos usados na formação desta área, use o botão <strong>+ Insumo</strong> direto no card do piquete.</p>`}
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-pot').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const insumosExist = edit && Array.isArray(edit.insumos) ? edit.insumos : [];
+            if (!edit && String(fd.get('insNome') || '').trim()) {
+              insumosExist.push({
+                id: uid('ins'),
+                data: String(fd.get('dataFormacao') || getTodayISO()),
+                categoria: String(fd.get('insCat') || 'Semente'),
+                nome: String(fd.get('insNome')).trim(),
+                quantidade: String(fd.get('insQtd') || '').trim(),
+                custo: Number(fd.get('insCusto') || 0)
+              });
+            }
+            const data = {
+              id: edit ? edit.id : uid('pot'),
+              nome: String(fd.get('nome')).trim(),
+              areaHa: Number(fd.get('areaHa') || 1),
+              pastagem: String(fd.get('pastagem') || 'Campo Nativo').trim(),
+              dataFormacao: String(fd.get('dataFormacao') || ''),
+              obsPastagem: String(fd.get('obsPastagem') || '').trim(),
+              status: 'Ativo',
+              entrada: String(fd.get('entrada') || ''),
+              insumos: insumosExist
+            };
+            if (edit) {
+              const idx = state.potreiros.findIndex((x) => x.id === edit.id);
+              if (idx >= 0) state.potreiros[idx] = data;
+            } else {
+              state.potreiros.push(data);
+            }
+            saveState();
+            closeModal();
+            showToast(edit ? 'Piquete atualizado.' : 'Piquete cadastrado!');
+            render();
+          });
+        });
+      }
+
+      function openInsumoModal(potreiro) {
+        if (!potreiro) return;
+        openModal(`Adicionar Insumo — ${potreiro.nome}`, `
+          <form id="f-ins" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+                <select name="categoria" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Semente">Semente</option>
+                  <option value="Corretivo / Calcário">Corretivo / Calcário</option>
+                  <option value="Adubo / Fertilizante">Adubo / Fertilizante</option>
+                  <option value="Herbicida / Defensivo">Herbicida / Defensivo</option>
+                  <option value="Inoculante">Inoculante</option>
+                  <option value="Outro">Outro</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Data de Aplicação</label>
+                <input name="data" type="date" value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Insumo / Produto *</label>
+              <input name="nome" required placeholder="Ex: Ureia 45%, Semente de Azevém, Calcário" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quantidade / Dose</label>
+                <input name="quantidade" placeholder="Ex: 100 kg/ha ou 2 t" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Custo Total (R$)</label>
+                <input name="custo" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" />
+              </div>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+              <input name="lancarFin" type="checkbox" class="rounded border-earth-300 text-pasture-700" />
+              <span>Lançar automaticamente este custo como despesa no <strong>Financeiro</strong></span>
+            </label>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-wool-500 text-white hover:bg-wool-600">Salvar Insumo</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-ins').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const custo = Number(fd.get('custo') || 0);
+            const nome = String(fd.get('nome')).trim();
+            const data = String(fd.get('data') || getTodayISO());
+            if (!Array.isArray(potreiro.insumos)) potreiro.insumos = [];
+            potreiro.insumos.push({
+              id: uid('ins'),
+              data,
+              categoria: String(fd.get('categoria')),
+              nome,
+              quantidade: String(fd.get('quantidade') || '').trim(),
+              custo
+            });
+            if (fd.get('lancarFin') && custo > 0) {
+              state.financeiro.unshift({
+                id: uid('fin'),
+                data,
+                tipo: 'Despesa',
+                categoria: 'Pastagem / Sementes',
+                descricao: `${nome} — formação de ${potreiro.nome}`,
+                valor: custo
+              });
+            }
+            saveState();
+            closeModal();
+            showToast(fd.get('lancarFin') && custo > 0 ? 'Insumo salvo e lançado no Financeiro!' : 'Insumo registrado no piquete!');
+            render();
+          });
+        });
+      }
+
+      function openFinanceiroModal() {
+        openModal('Novo Lançamento Financeiro', `
+          <form id="f-fin" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-600 mb-1">Data</label><input name="data" type="date" required value="${getTodayISO()}" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Tipo</label>
+                <select name="tipo" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                  <option value="Receita">Receita</option>
+                  <option value="Despesa">Despesa</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Categoria</label>
+              <select name="categoria" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200 bg-white">
+                <option value="Abate / Animais">Abate / Animais</option>
+                <option value="Lã / Esquila">Lã / Esquila</option>
+                <option value="Nutrição / Sal">Nutrição / Sal</option>
+                <option value="Sanidade">Sanidade</option>
+                <option value="Pastagem / Sementes">Pastagem / Sementes</option>
+                <option value="Mão de Obra / Esquila">Mão de Obra / Esquila</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Descrição *</label><input name="descricao" required placeholder="Ex: Venda de cordeiros ou compra de sal mineral" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <div><label class="block text-xs font-semibold text-slate-600 mb-1">Valor (R$) *</label><input name="valor" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-xs rounded-xl border border-earth-200" /></div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" id="m-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-earth-100 text-slate-700">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-pasture-700 text-white hover:bg-pasture-800">Salvar Lançamento</button>
+            </div>
+          </form>
+        `, (body) => {
+          body.querySelector('#m-cancel').addEventListener('click', closeModal);
+          body.querySelector('#f-fin').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            state.financeiro.unshift({
+              id: uid('fin'),
+              data: String(fd.get('data')),
+              tipo: String(fd.get('tipo')),
+              categoria: String(fd.get('categoria')),
+              descricao: String(fd.get('descricao')).trim(),
+              valor: Number(fd.get('valor') || 0)
+            });
+            saveState();
+            closeModal();
+            showToast('Lançamento financeiro salvo!');
+            render();
+          });
+        });
+      }
+
+      // ================== EXPORTS ==================
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportJSON() {
+        downloadFile(`ovinogestao_backup_${getTodayISO()}.json`, JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
+        showToast('Backup JSON baixado!');
+      }
+
+      function exportCSV() {
+        const lines = [];
+        lines.push('SECAO;DATA/ID;NOME/CATEGORIA;DETALHE;QTD/PESO;VALOR_RS');
+        state.lotes.forEach((l) => {
+          lines.push(`LOTE;${l.id};${l.ciclo} - ${l.categoria};${l.nome};${l.quantidade} cab (${l.pesoMedio} kg);`);
+        });
+        state.esquilas.forEach((e) => {
+          const tot = (Number(e.pesoTotalKg) * Number(e.precoKg)).toFixed(2).replace('.', ',');
+          lines.push(`ESQUILA;${e.data};${e.loteNome};${e.tipoLa} (${e.status});${e.pesoTotalKg} kg;${tot}`);
+        });
+        state.financeiro.forEach((f) => {
+          const val = (f.tipo === 'Despesa' ? -Number(f.valor) : Number(f.valor)).toFixed(2).replace('.', ',');
+          lines.push(`FINANCEIRO;${f.data};${f.tipo} - ${f.categoria};${f.descricao};;${val}`);
+        });
+        downloadFile(`ovinogestao_relatorio_${getTodayISO()}.csv`, '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+        showToast('Planilha CSV exportada!');
+      }
+
+      // ================== GLOBAL EVENTS ==================
+      document.querySelectorAll('#nav-list .nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => setView(btn.dataset.view));
+      });
+      document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-overlay').addEventListener('click', closeMobileSidebar);
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+      document.getElementById('btn-quick-add').addEventListener('click', openQuickAddMenu);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+      // Initial render
+      render();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+          console.warn('Falha ao registrar Service Worker:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
