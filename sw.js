@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ovinogestao-v2';
+const CACHE_NAME = 'ovinogestao-v10';
 const STATIC_ASSETS = [
   './',
   './index.html',
